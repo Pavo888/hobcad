@@ -109,7 +109,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.51</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.52</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -277,7 +277,8 @@ function geometry(p){
     for(let i=1;i<=PM;i++){const kc=kOf(-h+i*dx),s2=sl+(kp+kc)/2*dx;q.push(q[i-1]+(sl+s2)/2*dx);sl=s2;kp=kc;}
     prog=q.map((v,i)=>q[PM]*i/PM-v);prog.dx=dx;
   }
-  let xm=0;if(prog){let m=-1;for(let i=0;i<=PM;i++)if(prog[i]>m){m=prog[i];xm=-h+i*prog.dx;}}        // where the zone radii alone would put the waist
+  let xm=0;if(prog){let m=-1,im=0;for(let i=0;i<=PM;i++)if(prog[i]>m){m=prog[i];im=i;}
+    const k=6,i0=Math.max(k,Math.min(PM-k,im)),a=prog[i0-k],b=prog[i0],c2=prog[i0+k],d=a-2*b+c2;xm=-h+(i0+(d<0?Math.max(-k,Math.min(k,k*(a-c2)/(2*d))):0))*prog.dx;}        // where the zone radii alone would put the waist
   const T=Math.max(-h*.6,Math.min(h*.6,(p.follow?p.setback:0)+p.bias));                                  // where the waist should be: at the stance centre when following, plus the offset
   const c=Math.max(-h*.45,Math.min(h*.45,(T-xm)/(1-(T/h)**2))),warp=x=>x-c*(1-(x*x)/(h*h));              // slides the deepest point of the sidecut to that spot
   let spl=null;
@@ -309,7 +310,9 @@ function geometry(p){
   const top=[...nose.slice().reverse(),...side,...tail];               // nose tip → tail tip, +y edge
   const outline=[...top,...top.slice(1,-1).reverse().map(([x,y])=>[x,-y])];
   const mx=a=>2*Math.max(...a.map(q=>q[1])),maxWn=Math.max(p.nw,mx(nose)),maxWt=Math.max(p.tw,mx(tail)),maxWs=mx(side);
-  let waist=1e9,waistX=0;for(const [x,y] of side)if(2*y<waist){waist=2*y;waistX=x;}
+  let waist=1e9,waistX=0,wi=0;side.forEach(([x,y],i)=>{if(2*y<waist){waist=2*y;waistX=x;wi=i;}});
+  if(wi>0&&wi<N){const a=side[wi-1][1],b=side[wi][1],c2=side[wi+1][1],d=a-2*b+c2,st=p.rl/N;       // the true narrowest point, between the drawn stations, so the waist mark follows the offset smoothly
+    if(d>0){const xr=waistX+Math.max(-1,Math.min(1,(a-c2)/(2*d)))*st,wr=2*hw(xr);waistX=xr;waist=Math.min(waist,wr);}}
   const fc=p.setback-p.stance/2,rc=p.setback+p.stance/2,holes=[];
   const pack=(c,n,s)=>{for(let i=0;i<n;i++)for(const y of[-20,20])holes.push([c+(i-(n-1)/2)*s,y]);};
   p={...p,space:p.space<30?20:40,rspace:p.rspace<30?20:40};            // insert spacing is 20 or 40 only
