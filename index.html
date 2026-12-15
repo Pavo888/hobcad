@@ -109,7 +109,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.55</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.56</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -703,7 +703,7 @@ function drawGraphics(C){
   else s+=`<text x="${cx}" y="8" text-anchor="middle" font-size="26">No artwork on the ${P.gSide.toLowerCase()} yet. Choose an image in the left column.</text>`;
   s+=`<path d="${shp} ${path(g.outline)}Z" fill-rule="evenodd" fill="#0f1011" fill-opacity=".45"/><path d="${path(pt.top)}Z" fill="none" stroke="var(--fg)" stroke-dasharray="6 6" ${NS}/>`;     // what gets trimmed off is dimmed, not hidden
   s+=`<path d="${path(g.outline)}Z" fill="none" stroke="var(--board-edge)" stroke-width="1.5" ${NS}/>`+(P.gSide==="Base"?"":holesSvg(g,"#8a8f97"));      // a base has no inserts
-  s+=punchPins(g,P.gSide).map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="1.5" ${NS}/><line x1="${x}" y1="${y+(y<0?-r:r)}" x2="${x}" y2="${y<0?sh.y:sh.y+sh.h}" stroke="var(--accent)" stroke-width="1.5" ${NS}/>`).join("");
+  s+=punchPins(g,P.gSide).map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.5" ${NS}/><line x1="${x}" y1="${y+(y<0?-r:r)}" x2="${x}" y2="${y<0?sh.y:sh.y+sh.h}" stroke="#fff" stroke-width="1.5" ${NS}/>`).join("");
   s+=cropMarks(sh).map(q=>`<path d="${path(q)}" fill="none" stroke="var(--fg)" ${NS}/>`).join("");
   s+=`<text x="${sh.x}" y="${sh.h/2+34}" font-size="22">${P.gSide.toLowerCase()} graphic on its ${Math.round(sh.w)} × ${sh.h} mm print sheet. Solid line: cut outline. Dashed: ${P.bleed} mm bleed guide.</text>`;
   if(b)s+=H("gm",b.X,b.Y);
