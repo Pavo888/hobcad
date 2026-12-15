@@ -109,7 +109,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.53</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.54</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -220,7 +220,7 @@ const SECTIONS={
  export:[
   {t:"Package",items:[{sel:["build","Build",BUILDS]},{sel:["exView","Show",EXVIEWS,"home"]},{sel:["fmt","Drawing format",["DXF","SVG"],"home"]}]},
   {t:"Parts",grp:"home",items:[{chk:["ex_out","Finished outline"]},{chk:["ex_base","Base, edge subtracted"]},{chk:["ex_core","Core, wood and inserts"]},{chk:["ex_sw","Sidewall channel or ABS strip"]},
-    {chk:["ex_top","Topsheet and print outline"]},{chk:["ex_cprof","Core thickness profile (CSV)"]},{chk:["ex_camber","Camber profile (CSV)"]},{chk:["ex_spec","Spec sheet"]},{chk:["ex_cas","Cassette, top sheet and core ears"]},{chk:["ex_mould","Mould ribs, nested on sheets"]}]},
+    {chk:["ex_top","Print files for artwork (PDF)"]},{chk:["ex_cprof","Core thickness profile (CSV)"]},{chk:["ex_camber","Camber profile (CSV)"]},{chk:["ex_spec","Spec sheet"]},{chk:["ex_cas","Cassette, top sheet and core ears"]},{chk:["ex_mould","Mould ribs, nested on sheets"]}]},
   {t:"Download",grp:"home",items:[{btn:["pkg","Download cut package (zip)","go"]},{txt:"One zip with the kit parts list and assembly steps, a drawing per part, full size in millimetres, the profiles, a spec sheet, and a print PDF for each side that has artwork."},{txt:HOMENOTE}]},
   {t:"Cassette",grp:"home",items:[["casB","Plate thickness",2,5,.5],["casM","End margin",30,150,5],["casS","Side margin",20,60,1],["casPin","Pin Ø",4,10,1],["casPos","Pin position %",25,75,5],["casStud","Edge pin gap",100,300,5],["casClr","Pin clearance",0,1,.1],["casTop","Top sheet",1,2,.5],
     {btn:["cas","Download cassette (zip)"]},{txt:"One flat aluminium plate that the board is laid up on and that bends to the mould. Four locating pins stand just outside the board. With urethane sidewalls they are two each side between the board centre and the feet, and the core drops over them through poured urethane ears. With ABS sidewalls there is one in each outside corner of the square nose and tail spacer pieces. The spare material is trimmed off after pressing. The pins come up through punched holes in the topsheet. Short pins around the outline hold the base and edges. A notch on each side and a slot at each end sit over pegs on the mould. A plain thin top sheet goes on last."}]},
@@ -720,8 +720,7 @@ function drawExport(C){                                                // each p
   const ears=C.C&&P.ex_cas?C.C.pins:[];
   const cb=bbox(g.outline.concat(...ears.map(q=>q.pocket),...pt.sp.map(q=>q.rect))),csw=Math.ceil((cb.w+2*M)/10)*10,hk=P.hard?[10,-30].map(y=>`<rect x="${cb.x+cb.w/2-csw/2}" y="${y}" width="${csw}" height="20" fill="url(#hard)"/>`).join(""):"";   // hickory stringers run the length of the blank under both insert rows
   s+=row(1,"Core",g.outline.concat(...ears.map(q=>q.pocket),...pt.sp.map(q=>q.rect)),"url(#wood)",hk+`<path d="${path(pt.chanOut)}Z ${path(pt.woodFull)}Z" fill-rule="evenodd" fill="${swc}"/>`+pt.sp.map(sp=>`<path d="${path(sp.rect)}Z" fill="#3b3e44" ${cut}/>`).join("")+ears.map(q=>(abs?"":`<path d="${path(q.pocket)}Z" fill="${swc}"/><path d="${path(q.ear)}Z" fill="none" stroke="var(--board-edge)" stroke-dasharray="4 4" ${NS}/>`)+(q.slot?`<path d="${path(slotPts(q.x,q.y,C.C.pd/2,C.C.slot))}Z" fill="#17181a"/>`:`<circle cx="${q.x}" cy="${q.y}" r="${C.C.pd/2}" fill="#17181a"/>`)).join("")+holesSvg(g,"#6b5230")+`<path d="${path(g.outline)}Z" ${abs?`fill="none" stroke="var(--fg)" stroke-dasharray="5 6" ${NS}`:cut}/>`+(abs?`<path d="${path(pt.wood)}Z" ${cut}/>`:""));
-  const tc=topCut(g,pt,ears.length);s+=row(2,"Topsheet",tc,"#3a3f48",art("Top",tc,"clE2")+`<path d="${path(tc)}Z" ${cut}/><path d="${path(g.outline)}Z" fill="none" stroke="var(--muted)" stroke-dasharray="5 6" ${NS}/>`+ears.map(q=>(abs?"":`<path d="${path(q.ear)}Z" ${cut}/>`)+`<circle cx="${q.x}" cy="${q.y}" r="${C.C.pd/2}" fill="var(--accent)"/>`).join(""));
-  s+=`<text x="${x0}" y="${2*step+maxHW+32}" font-size="20">Dashed rectangles are the sheets of material, with a ${M} mm margin. Solid lines are the cuts. ${esc(P.build)}.</text>`+(ears.length?`<text x="${x0}" y="${2*step+maxHW+58}" font-size="20">Orange dots on the topsheet: punch these out for the locating pins.</text>`:"");
+  s+=`<text x="${x0}" y="${step+maxHW+32}" font-size="20">Dashed rectangles are the sheets of material, with a ${M} mm margin. Solid lines are the cuts. ${esc(P.build)}.</text><text x="${x0}" y="${step+maxHW+58}" font-size="20">The topsheet is printed, not cut. It is trimmed after pressing.</text>`;
   return s;
 }
 function drawMould(C){                                                 // plan of the rib grid, a long rib at true scale, cross ribs, the skin, the peg and tab details and the press load
@@ -820,7 +819,7 @@ function kit(p,g){
   add("","Bottom glass",1,p.glassB+(p.edgeGlass?" + 6 oz edge":""),"",over,"cut 20 oversize");
   add("","Top glass",1,p.glassT,"",over,"cut 20 oversize");
   if(p.carbonOpt!=="None")add("","Carbon",1,p.carbonOpt,"","","between core and glass");
-  add("","Topsheet",1,p.topType+" topsheet film",f1(p.topT),dim(topCut(g,pt,!!K)),K?"topsheet, punch 4 pin holes":"topsheet");
+  add("","Topsheet",1,p.topType+" topsheet film, printed",f1(p.topT),(b=>`${Math.round(b.w)} × ${b.h}`)(sheetOf(g)),K?"printed sheet, punch 4 pin holes":"printed sheet, not cut");
   return{M,K,rows:R,h:130+R.length*28+70};
 }
 function kitSteps(M){
@@ -907,7 +906,7 @@ function draw(){
   if(held)sync();
   if(hpSw){const e=$("s_sidewall");if(e)e.value="Urethane";groups();setTimeout(()=>$("note").textContent="Sidewalls set to urethane: HØB Custom boards are urethane only.",0);}
   const h=g.h,x0=-h-P.nl,x1=h+P.tl,maxHW=Math.max(P.nw,P.tw,LIMITS.maxWidth)/2+6,widest=Math.max(g.maxWn,g.maxWt,g.maxWs),atLimit=widest>LIMITS.maxWidth-1;
-  const HP=WS==="export"&&isHP(P),MO=WS==="export"&&!HP&&P.exView.startsWith("Mould")?mould(P,g):null,CV=WS==="export"&&!HP&&P.exView==="Cassette",CA=WS==="export"&&!HP&&(CV||P.ex_cas)?cassette(P,g):null,KIT=WS==="export"&&!HP&&(P.exView==="Kit"||P.exView==="Steps")?kit(P,g):null,pad=70,below=MO?MO.below:CV?CA.below:HP?230:{design:260,core:300,layup:330,graphics:60,export:2*(2*maxHW+110)+70}[WS];
+  const HP=WS==="export"&&isHP(P),MO=WS==="export"&&!HP&&P.exView.startsWith("Mould")?mould(P,g):null,CV=WS==="export"&&!HP&&P.exView==="Cassette",CA=WS==="export"&&!HP&&(CV||P.ex_cas)?cassette(P,g):null,KIT=WS==="export"&&!HP&&(P.exView==="Kit"||P.exView==="Steps")?kit(P,g):null,pad=70,below=MO?MO.below:CV?CA.below:HP?230:{design:260,core:300,layup:330,graphics:60,export:(2*maxHW+110)+70}[WS];
   let vx=x0-pad,vw=x1-x0+pad*2+(WS==="layup"?120:0),planTop=-maxHW-80,profY=maxHW+(WS==="core"?240:190);
   const tipUp=WS==="design"?Math.max(0,Math.max(g.noseH,g.tailH)*ZX-110):0;profY+=tipUp;                // tall tips push the side profile down so it never runs into the plan
   if(CV){vx=Math.min(vx,CA.xs-50);vw=Math.max(x1+pad,CA.xe+50)-vx;planTop=Math.min(planTop,-CA.W/2-60);}
@@ -1284,7 +1283,7 @@ function specSheet(g){
    `Edges ${P.edgeType}, ${f1(P.edgeH)} high x ${f1(P.edgeW)} wide`,`Glass bottom ${P.glassB}${P.edgeGlass?" plus 6 oz inside-edge glass":""}, top ${P.glassT}, carbon: ${P.carbonOpt}`,`Topsheet ${P.topType}, ${f1(P.topT)} mm, bleed ${P.bleed} mm`,
    `Stack at ${Math.round(st.sx)} mm: ${f1(st.total)} mm (glass thickness is a nominal figure)`,``,
    ...(!isHP(P)&&P.ex_cas?(C=>[`CASSETTE`,`The board is laid up on a flat ${f1(P.casB)} mm aluminium plate, ${Math.round(C.L)} x ${C.W} mm, that bends to the mould.`,
-     C.corner?`The four locating pins go through holes in the outside corners of the square nose and tail spacer pieces (TIP_SPACER and PIN_HOLES in the core drawing, and on the glue-up template). The topsheet stays a full rectangle with a punch mark at each pin (PIN_PUNCH). Everything outside the board is trimmed off after pressing.`:`The core carries four urethane ears with pin holes (CORE_EAR and PIN_HOLES in the core drawing, POUR_POCKET in the sidewall channel drawing). The topsheet has a tab and a punch mark at each pin (TOPSHEET_EAR and PIN_PUNCH). Trim the ears off with the flash after pressing.`,``])(cassette(P,g)):[]),
+     C.corner?`The four locating pins go through holes in the outside corners of the square nose and tail spacer pieces (TIP_SPACER and PIN_HOLES in the core drawing, and on the glue-up template). The topsheet is the full printed sheet, punched at each pin. Everything outside the board is trimmed off after pressing.`:`The core carries four urethane ears with pin holes (CORE_EAR and PIN_HOLES in the core drawing, POUR_POCKET in the sidewall channel drawing). The topsheet is the full printed sheet, punched at each pin. Trim the ears off with the flash after pressing.`,``])(cassette(P,g)):[]),
    `NOTES`,isHP(P)?`All drawings are DXF, full size in millimetres, with the board lying horizontal and the nose on the left. Zero is ${FACM} mm outside the bottom-left corner of the finished board (nose tip at X ${FACM}, lowest point of the outline at Y ${FACM}), so every coordinate is positive. Every drawing shares that zero, so the parts overlay.`:`All drawings are full size in millimetres, with the board lying horizontal and the nose on the left. Zero is ${FACM} mm outside the bottom-left corner of the cassette plate, so every coordinate is positive. The board and cassette drawings all share that zero, so the parts overlay and the pin holes line up. Each mould sheet and skin has zero at its own bottom-left corner.`,
    `The profile CSVs measure x from the nose tip.`,`Insert circles mark centres at 6 mm diameter, not the finished hole size.`,`Base print files (PDF, SVG, PSD) are mirrored across the board, ready to print on the back of a clear base.`,
    `Generated by HØBcad. Check every file in your CAM program before cutting.`);
@@ -1305,7 +1304,6 @@ function packageFiles(){
   if(on("ex_core"))F.push([`${st}-core.${fm}`,doc([{layer:"CORE_WOOD",pts:pt.wood},...(P.hard?(b=>[[10,30],[-30,-10]].map(([a,c])=>({layer:"HICKORY_STRINGERS",pts:[[b.x,a],[b.x+b.w,a],[b.x+b.w,c],[b.x,c]]})))(bbox(pt.wood)):[]),...pt.sp.map(s=>({layer:"TIP_SPACER",pts:s.rect})),...earEnts,ref,cl,...holes])]);
   if(on("ex_sw"))F.push(P.sidewall==="ABS"?[`${st}-sidewall.${fm}`,doc([{layer:"SIDEWALL_INNER",pts:pt.woodFull},{layer:"SIDEWALL_OUTER",pts:g.outline},cl])]
     :[`${st}-sidewall-channel.${fm}`,doc([{layer:"CHANNEL_INNER",pts:pt.woodFull},{layer:"CHANNEL_OUTER",pts:pt.chanOut},...(CA?CA.pins.map(q=>({layer:"POUR_POCKET",pts:q.pocket})):[]),ref,cl])]);
-  if(on("ex_top"))F.push([`${st}-topsheet.${fm}`,doc([{layer:"TOPSHEET_CUT",pts:topCut(g,pt,!!CA)},...(CA?CA.pins.flatMap(q=>[...(CA.corner?[]:[{layer:"TOPSHEET_EAR",pts:q.ear}]),pinEnt(CA,q,"PIN_PUNCH")]):[]),ref,cl,...holes])]);
   if(hp){const seen=new Set(),one=all.filter(e=>{const k=e.layer+"|"+JSON.stringify(e.pts?[e.pts.length,e.pts[0],e.pts[e.pts.length>>1]]:e.c||e.line);if(seen.has(k))return false;seen.add(k);return true;});
     F.unshift([`${st}-all-parts.dxf`,dxfDoc(one)]);}                    // every part on its own layer in one drawing, already in factory coordinates
   const stations=()=>{const o=[];for(let d=0;d<=pt.tipT-pt.tipN+.01;d+=10)o.push(pt.tipN+d);return o;};
@@ -1421,7 +1419,7 @@ function cassetteSpec(g,C){
    `The four outside corners are rounded ${CORNER_R} mm. LABELS is a mark to engrave lightly or switch off.`,
    `BOARD_REF (the finished board outline) and MOULD_PEG_REF (where the mould pegs sit) are for reference, not cuts.`,
    `cassette-top-sheet: TOP_SHEET_CUT is the same outline as the plate, with PIN_CLEARANCE holes over the four locating pins.`,
-   C.corner?`topsheet drawing: TOPSHEET_CUT is the full rectangular sheet and PIN_PUNCH the four holes to punch in its corners. The same marks are printed on the top print file.`:`topsheet drawing: TOPSHEET_EAR is a small tab of topsheet film at each pin and PIN_PUNCH the hole to punch in it. The same marks are printed on the top print file.`,
+   `The topsheet has no cutting file: it is the printed sheet, trimmed after pressing. The top print file has a ring at each of the four locating pins to punch out. With no artwork, take the positions from PIN_HOLES in the cassette-plate drawing.`,
    `core drawing: ${C.corner?"TIP_SPACER is each square spacer piece, PIN_HOLES the holes in its corners":"CORE_EAR is the outline of each ear, PIN_HOLES the holes in them"}: nose-side pair ${r1(C.pd+C.fit)} mm round, tail-side pair slots ${r1(C.pd+C.fit)} mm wide and ${r1(C.pd+C.fit+2*C.slot)} mm long, long way along the board.`,
    C.corner?`glue-up template: a full-size print of the core, the ABS strips, the two spacer pieces and the four pin holes.`:`sidewall-channel drawing: POUR_POCKET is the wider pocket to rout at each pin so the urethane pour forms the ear.`,``,
    ...(C.corner?[`THE CORE, WITH ABS SIDEWALLS`,`1. Have the core profiled and the insert holes drilled, cut to the CORE_WOOD outline.`,
