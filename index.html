@@ -104,12 +104,13 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 .tab.on,.tab.on:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .pbtn{width:100%;margin:3px 0;padding:6px 9px}
 .ptxt{font-size:12px;color:var(--muted);line-height:1.45;padding:3px 0 2px}
+.price{font-size:12.5px;padding:2px 0 4px}.price div{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--muted)}.price .tot{border-top:1px solid var(--muted);margin-top:4px;padding-top:6px;font-weight:600;color:inherit}
 .zoom button.on{color:var(--accent);border-color:var(--accent)}
 </style>
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.56</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.65</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -143,20 +144,29 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 /* ───────── Parameters ───────── */
 const URE={Blue:"#0B3CDE",Brown:"#8A4B20",Green:"#009245",Orange:"#F7931D",Purple:"#7A1FE6",Red:"#E10600","Light Flesh":"#F2C6A0","Medium Flesh":"#B07A55","Dark Flesh":"#5A2A0A",Yellow:"#F7EA00",White:"#F4F4F2",Black:"#111111"};
 /* The two core blanks that can be bought: blank size in mm, how each looks (stringer width in mm and strip colours, running the length of the board) and a rough stiffness figure for the flex meter. */
-const WOOD={"Poplar / Paulownia":{L:1600,W:310,T:10,w:20,E:7.5,c:["#d3b47c","#e6d6ae","#dabd88","#decb9e"]},"Poplar / Beech":{L:1630,W:320,T:9,w:20,E:10.5,c:["#d3b47c","#b48a5c","#dabd88","#a97f52"]},Custom:{custom:1,E:9,c:["#d3b47c","#c8a66c","#dabd88","#c4a064"]}};
-function blankOf(p){const b=WOOD[p.coreMat]||WOOD[DEF.coreMat];if(!b.custom)return b;      // a custom blank is glued up from the laminates chosen and is as long as the board needs
+/* Poplar and the birch core are made to fit the board (fit). sym = laminate colours from the centreline out, mirrored both sides: paulownia, birch under the insert rows, paulownia, then poplar. */
+const WOOD={Poplar:{fit:1,E:10.5,c:["#efe3c9","#e8d8b8","#f1e7d0","#e5d3b0"]},"Birch / Paulownia / Poplar":{fit:1,E:10.5,sym:["#e6e08f","#f3f0ea","#e6e08f"],c:["#e0c492","#d9ba84"]},"Poplar / Paulownia (Junk Supply)":{L:1600,W:310,T:10,w:20,E:7.5,c:["#d3b47c","#e6d6ae","#dabd88","#decb9e"]},"Poplar / Beech (Junk Supply)":{L:1630,W:320,T:9,w:20,E:10.5,c:["#d3b47c","#b48a5c","#dabd88","#a97f52"]},Custom:{custom:1,E:9,c:["#d3b47c","#c8a66c","#dabd88","#c4a064"]}};
+const coreOpts=p=>Object.keys(WOOD).filter(k=>WOOD[k].custom||(isHP(p)?WOOD[k].fit:!WOOD[k].fit));   // HØB Custom offers the two factory cores, home builds the two bought blanks
+function blankOf(p){const b=WOOD[p.coreMat]||WOOD[DEF.coreMat];if(!b.custom&&!b.fit)return b;      // a custom blank is glued up from the laminates chosen and is as long as the board needs
   const abs=p.sidewall==="ABS",wl=p.nl+p.rl+p.tl-(abs?p.nsp+p.tsp:0),m=(abs?0:p.bit)+10;
-  return{...b,w:p.lamW,L:Math.ceil((wl+2*m)/10)*10,W:p.lamN*p.lamW,T:Math.ceil(Math.max(p.ctn,p.ctf,p.ctc,p.ctr,p.ctt)+2)};}
+  const lw=b.fit?20:p.lamW,ln=b.fit?(k=>k%2?k:k+1)(Math.ceil((Math.max(p.nw,p.tw)+10)/20)):p.lamN;
+  return{...b,w:lw,L:Math.ceil((wl+2*m)/10)*10,W:ln*lw,T:Math.ceil(Math.max(p.ctn,p.ctf,p.ctc,p.ctr,p.ctt)+2)};}
 const blankTxt=p=>{const b=blankOf(p);return`${b.L} × ${b.W} × ${b.T}`;};
-function woodDefs(){const w=blankOf(P),n=w.c.length;let s=`<defs><pattern id="wood" patternUnits="userSpaceOnUse" width="600" height="${w.w*n}" y="${-w.w/2}">`,r=7;
+function woodDefs(){const w=blankOf(P),K=10,cols=w.sym?Array.from({length:2*K+1},(_,i)=>{const d=Math.abs(i-K);return d<w.sym.length?w.sym[d]:w.c[(d-w.sym.length)%w.c.length];}):w.c,n=cols.length;let s=`<defs><pattern id="wood" patternUnits="userSpaceOnUse" width="600" height="${w.w*n}" y="${w.sym?-w.w*n/2:-w.w/2}">`,r=7;
   const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
-  w.c.forEach((c,i)=>{s+=`<rect x="0" y="${i*w.w}" width="600" height="${w.w}" fill="${c}"/>`;
+  cols.forEach((c,i)=>{s+=`<rect x="0" y="${i*w.w}" width="600" height="${w.w}" fill="${c}"/>`;
     for(let j=0;j<7;j++){const x=rnd()*600,l=50+rnd()*200,y=i*w.w+1+rnd()*(w.w-2);s+=`<path d="M${x.toFixed(0)} ${y.toFixed(1)}q${(l/2).toFixed(0)} ${(rnd()*1.6-.8).toFixed(1)} ${l.toFixed(0)} 0" fill="none" stroke="${rnd()>.5?"#6e5230":"#fff3d6"}" stroke-opacity=".22" stroke-width=".7"/>`;}
     s+=`<line x1="0" y1="${i*w.w}" x2="600" y2="${i*w.w}" stroke="#7a5c33" stroke-opacity=".5" stroke-width=".8"/>`;});
   return s+`</pattern><pattern id="hard" patternUnits="userSpaceOnUse" width="600" height="20" y="10"><rect width="600" height="20" fill="#8d6238"/><path d="M0 6q150 2 300 0t300 0M40 14q120 -2 260 0t300 0" fill="none" stroke="#5e3f20" stroke-opacity=".45" stroke-width=".8"/></pattern></defs>`;}
 /* Glass and carbon. Thickness (mm) and stiffness are rough working figures for the stack total and the flex meter, to be replaced with real ones. */
 const GLASS={"Biax 23 oz":{t:.75,E:12},"Triax 23 oz":{t:.75,E:17},"Triax 25 oz (750 g)":{t:.8,E:17},"Flax biax 350 g + UD carbon":{t:.6,E:19},"Carbon biax 300 g + UD flax":{t:.7,E:21},Custom:{t:.6,E:14}};   // 23 oz top and bottom is the weight used on the 170 Bandit
-const CARBON={None:{},"Twin 25 mm stringers":{n:2,w:25},"Twin 50 mm stringers":{n:2,w:50},"Three 25 mm beams":{n:3,w:25},"Centre 100 mm band":{n:1,w:100},"Full carbon layer":{full:1}};
+const CARBON={None:{},"Centre 25 mm stringer":{n:1,w:25},"Twin 25 mm stringers":{n:2,w:25},"Twin 50 mm stringers":{n:2,w:50},"Three 25 mm beams":{n:3,w:25},"Centre 100 mm band":{n:1,w:100},"Full carbon layer":{full:1}};
+/* Order price. Carbon is priced by its width in the board, per mm, up to the full layer. No payment yet. */
+const PRICE={cur:"A$",board:820,graphic:200,core:{"Birch / Paulownia / Poplar":100,Custom:200},mould:1600,carbonFull:400,carbonMm:1};
+/* A custom graphic is charged once per design, like the mould: on a repeat order only if that graphic has changed. Black top sheet and the standard base carry no line. */
+const newArt=p=>({top:!!ART.Top&&!(p.hasMould&&p.sameTop),base:!!ART.Base&&!(p.hasMould&&p.sameBase)});
+function priceOf(p){const L=[["Board",PRICE.board]],k=PRICE.core[p.coreMat]||0;if(k)L.push(["Core, "+p.coreMat,k]);if(!p.hasMould)L.push(["Mould, one-off",PRICE.mould]);const cb=CARBON[p.carbonOpt]||{},c=cb.full?PRICE.carbonFull:(cb.n||0)*(cb.w||0)*PRICE.carbonMm;if(c)L.push(["Carbon, "+p.carbonOpt,c]);const gr=newArt(p);if(gr.top)L.push(["Top sheet graphic",PRICE.graphic]);if(gr.base)L.push(["Base graphic",PRICE.graphic]);return{lines:L,total:L.reduce((s,l)=>s+l[1],0)};}
+const money=v=>PRICE.cur+v.toLocaleString("en-US");
 const BASES={"IS 7500 sintered, clear (for printing)":1.2,"IS 7200 sintered, black":1.2,"IS 6000 clear, 0.8 mm":.8,"Custom":0},baseTh=p=>BASES[p.baseMat]||p.baseT;   // thickness comes with the material; only Custom lets you set it
 const SHEETS={"2440 × 1220":[2440,1220],"2500 × 1250":[2500,1250],"3050 × 1220":[3050,1220]};
 const HOMENOTE="This shows how the kit fits together. It is not a guide to building a snowboard. Follow your resin maker’s instructions. You build at your own risk.";
@@ -169,6 +179,8 @@ function normBuild(){                                                   // older
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
   if(!BUILDS.includes(P.build))P.build=/vacuum/i.test(P.build)?BUILDS[2]:/^Home/.test(P.build)?BUILDS[1]:BUILDS[0];
   P.moType=P.build===BUILDS[1]?MOTYPE[1]:MOTYPE[0];
+  if(!WOOD[P.coreMat])P.coreMat=/ash|beech/i.test(P.coreMat)?"Poplar / Beech (Junk Supply)":/paulownia/i.test(P.coreMat)?"Poplar / Paulownia (Junk Supply)":P.coreMat;
+  if(!coreOpts(P).includes(P.coreMat))P.coreMat=isHP(P)?"Poplar":"Poplar / Beech (Junk Supply)";
   if(P.casS<20)P.casS=20;
 }
 const VALID={exView:EXVIEWS.map(v=>v[0]),moType:MOTYPE,moSheet:Object.keys(SHEETS),moT:[12,15,18,25],psdDpi:[100,150,200,300],coreMat:Object.keys(WOOD),sidewall:["Urethane","ABS"],baseMat:Object.keys(BASES),baseFin:["Stone grind","Belt grind"],edgeType:["Standard","Custom"],glassB:Object.keys(GLASS),glassT:Object.keys(GLASS),carbonOpt:Object.keys(CARBON),topType:["Matte","Semi-gloss"]};
@@ -176,11 +188,11 @@ const DEF={
   /* design */ nl:186,rl:1250,tl:187,nw:300,tw:300,type:"radial",r:9800,qt:8000,qc:11000,bias:0,ffw:272,cw:261,bfw:272,ffx:-275,bfx:275,rn:8000,rc:9000,rt:10000,
   stance:550,setback:0,follow:1,rows:4,space:40,mirror:1,rrows:4,rspace:40,
   nfull:55,nblunt:60,tfull:55,tblunt:60,camber:6,cset:0,crn:0,crt:0,tipr:380,tailr:430,name:"",
-  /* core */ coreMat:"Poplar / Beech",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
+  /* core */ coreMat:"Poplar",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
   ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:70,cfx:140,cre:140,crx:70,
   /* layup */ baseMat:"IS 7500 sintered, clear (for printing)",baseT:1.2,baseFin:"Stone grind",edgeType:"Standard",edgeH:2,edgeW:2.2,glassB:"Biax 23 oz",glassT:"Biax 23 oz",edgeGlass:0,carbonOpt:"None",topType:"Matte",topT:1,secX:-275,
   /* graphics */ gSide:"Top",tS:100,tX:0,tY:0,tR:0,bS:100,bX:0,bY:0,bR:0,bleed:5,
-  /* export */ build:"HØB Custom",fmt:"DXF",ex_out:1,ex_base:1,ex_core:1,ex_sw:1,ex_top:1,ex_cprof:1,ex_camber:1,ex_spec:1,ex_mould:1,ex_cas:1,qty:1,
+  /* export */ build:"HØB Custom",fmt:"DXF",ex_out:1,ex_base:1,ex_core:1,ex_sw:1,ex_top:1,ex_cprof:1,ex_camber:1,ex_spec:1,ex_mould:1,ex_cas:1,qty:1,hasMould:0,sameTop:0,sameBase:0,
   /* cassette */ casB:3,casM:40,casS:25,casPin:6,casPos:50,casStud:175,casClr:.3,casTop:1,
   /* mould */ exView:"Kit",moType:"Vacuum bag",moT:18,moSheet:"2440 × 1220",moN:8,moS:200,moH:80,moM:60,moSkin:5,moClr:.15,moBit:6,moP:.9,psdDpi:150};
 const PRESETS={
@@ -200,7 +212,7 @@ const SECTIONS={
   {t:"Camber",items:[["camber","Camber height",-5,10,1],["cset","Camber shift",-300,300,5],["crn","Nose early rise",0,200,5],["crt","Tail early rise",0,150,5],["tipr","Nose kick",250,5000,10],["tailr","Tail kick",250,5000,10]]}],
  core:[
   {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]]]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1],
-    {sel:["coreMat","Core",Object.keys(WOOD)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers"]},
+    {sel:["coreMat","Core",()=>coreOpts(P)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers"]},
     {chk:["blank","Show blank"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
     ["nsp","Nose spacer",30,300,5,"abs"],["tsp","Tail spacer",30,300,5,"abs"],{btn:["abstpl","Download glue-up template (PDF)",0,"abs"]},{txt:"Full-size template for gluing the ABS strips and the nose and tail spacer pieces to the core, with the four pin holes marked. One PDF with a full-length page and A4 tiles. Print at 100 %.",grp:"abs"}]},
   {t:"Core profile",items:[["ctn","Nose",2,7,.1],["cfe","Front entry",20,400,5],["ctf","Front stance",2,7,.1],["cfx","Front exit",20,400,5],["ctc","Centre",2,7,.1],
@@ -227,10 +239,10 @@ const SECTIONS={
   {t:"Mould",grp:"home",items:[{sel:["moT","MDF thickness",[[12,"12 mm"],[15,"15 mm"],[18,"18 mm"],[25,"25 mm"]]]},{sel:["moSheet","MDF sheet",Object.keys(SHEETS)]},
     ["moN","Long ribs",3,12,1],["moS","Cross rib spacing",100,400,10],["moH","Rib height",40,200,5],["moM","Margin",20,150,5],["moSkin","Skin",0,10,.5],["moClr","Slot clearance",0,.5,.05],["moBit","Cutter Ø",3,12,.5],["moP","Pressure, bar",.2,6,.05],
     {btn:["mould","Download mould (zip)"]},{txt:"For building at home. The vacuum bag build uses a bottom mould, the home press a top and bottom. Long ribs carry the camber and kicks, cross ribs slot over them halfway at each crossing, so it holds together with no bolts. Slots have dogbone corners for the cutter, and every outside corner is rounded 10 mm so the bag has nothing to catch on. Skin is a bendable sheet (hardboard or thin ply). Its slots drop over tabs on the outer long ribs, and the cassette pegs go through it into notches in the ribs. Every rib is marked to match the plan."}]},
-  {t:"Factory order",grp:"hp",items:[{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)"]},{txt:"Ordering isn’t connected yet. The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file."}]}]
+  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)"]},{txt:"Payment isn’t connected yet. The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file."}]}]
 };
 const VIS={prog:()=>P.type==="progressive",radial:()=>P.type==="radial",quad:()=>P.type==="quadratic",spline:()=>P.type==="spline",rear:()=>!P.mirror,
-  ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!!P.blank,ureblank:()=>P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P)};
+  ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!!P.blank,ureblank:()=>P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&!!P.hasMould&&!!ART.Top,reBase:()=>isHP(P)&&!!P.hasMould&&!!ART.Base};
 /* Build limits: the board can't be made wider or longer than this. */
 const LIMITS={maxWidth:340,maxLength:1700};
 /* One end of the board past the flat running surface, measured along the material: an optional early rise of length E where the bend builds up evenly from flat, then a true circular arc of radius R for the tip length.
@@ -890,7 +902,7 @@ const WSDRAW={design:drawDesign,core:drawCore,layup:drawLayup,graphics:drawGraph
 function draw(){
   let held=fitLength(),hpSw=false;normBuild();
   for(const k of["ctn","ctf","ctc","ctr","ctt"])if(P[k]>7){P[k]=7;held=true;}                    // 7 mm is the thickest core the factory can do
-  if(!WOOD[P.coreMat])P.coreMat=/ash|beech/i.test(P.coreMat)?"Poplar / Beech":/paulownia/i.test(P.coreMat)?"Poplar / Paulownia":DEF.coreMat;normType();
+  normType();
   if(P.topType==="Gloss")P.topType="Semi-gloss";                         // the factory finish is semi-gloss; boards saved as Gloss open as that
   for(const k in VALID)if(!VALID[k].includes(P[k]))P[k]=DEF[k];
   P.space=P.space<30?20:40;P.rspace=P.rspace<30?20:40;
@@ -939,7 +951,7 @@ function draw(){
 
   const rad=P.type==="quadratic"?`${f1(P.qt/1000)} / ${f1(P.qc/1000)} m`:P.type==="progressive"?`${f1(P.rn/1000)} / ${f1(P.rc/1000)} / ${f1(P.rt/1000)} m`:`${f1((P.type==="radial"?P.r:g.effR)/1000)} m${P.type==="spline"?" blended":""}`;
   let extra=`<span>Taper <b>${P.nw-P.tw} mm</b></span><span>Stance <b>${P.stance} mm (${(P.stance/25.4).toFixed(1)} in)</b></span><span>Setback <b>${P.setback} mm</b></span><span>Inserts <b>${g.holes.length}</b></span>`;
-  if(WS==="core")extra=`<span>Blank <b>${esc(P.coreMat)} ${blankTxt(P)} mm</b></span><span>Core <b>${f1(P.ctn)} / ${f1(P.ctf)} / ${f1(P.ctc)} / ${f1(P.ctr)} / ${f1(P.ctt)} mm</b></span><span>Sidewall <b>${esc(P.sidewall)} ${P.swW} mm</b></span>`;
+  if(WS==="core")extra=`<span>Blank <b>${esc(P.coreMat)}${WOOD[P.coreMat].fit?"":" "+blankTxt(P)+" mm"}</b></span><span>Core <b>${f1(P.ctn)} / ${f1(P.ctf)} / ${f1(P.ctc)} / ${f1(P.ctr)} / ${f1(P.ctt)} mm</b></span><span>Sidewall <b>${esc(P.sidewall)} ${P.swW} mm</b></span>`;
   if(WS==="layup")extra=`<span>Flex <b>${f1(flex(P,g).mid)} / 10</b></span><span>Stack at section <b>${f1(stack(P,g).total)} mm</b></span><span>Edge <b>${f1(P.edgeW)} mm</b></span>`;
   let dpi=0,needPx=0;
   if(WS==="graphics"){const b=artBox(g,P.gSide);if(b){dpi=b.a.w/(b.w/25.4);needPx=Math.ceil(b.w/25.4*150);}   // print resolution at the size the image is placed
@@ -1195,7 +1207,7 @@ function histGo(d){if(histT)histCommit();const i=HI+d;if(i<0||i>=HIST.length)ret
 
 /* ───────── Palette ───────── */
 const ACTIONS={};
-const SELHOOK={sidewall(v){if(v==="ABS"&&P.sidewall!=="ABS"){P.nsp=P.nsp||40;P.tsp=P.tsp||40;}if(v==="ABS"&&isHP(P)){P.build=BUILDS[1];P.moP=3;setTimeout(()=>$("note").textContent="ABS is for home builds, so the build in Export is now Home build press.",0);}},build(v){if(v!==P.build&&!isHP({build:v}))P.moP=v===BUILDS[2]?.9:3;}};
+const SELHOOK={sidewall(v){if(v==="ABS"&&P.sidewall!=="ABS"){P.nsp=P.nsp||40;P.tsp=P.tsp||40;}if(v==="ABS"&&isHP(P)){P.build=BUILDS[1];P.moP=3;setTimeout(()=>{normBuild();buildPalette();draw();$("note").textContent="ABS is for home builds, so the build in Export is now Home build press.";},0);}},build(v){if(v!==P.build&&!isHP({build:v}))P.moP=v===BUILDS[2]?.9:3;}};
 function buildPalette(){
   const pal=$("palette");pal.innerHTML="";
   const slider=([k,label,min,max,step,grp])=>{
@@ -1219,6 +1231,7 @@ function buildPalette(){
         el.innerHTML=`<input type="checkbox" id="c_${k}"> ${label}`;const c=el.firstChild;c.checked=!!P[k];c.addEventListener("change",()=>{P[k]=c.checked?1:0;groups();draw();});}
       else if(it.btn){const[id,label,cls,grp]=it.btn;el=document.createElement("button");el.type="button";el.id="b_"+id;el.className="pbtn"+(cls?" "+cls:"");el.textContent=label;if(grp)el.dataset.grp=grp;
         el.addEventListener("click",()=>ACTIONS[id]&&ACTIONS[id]());}
+      else if(it.price){el=document.createElement("div");el.className="price";el.id="priceBox";}
       else{el=document.createElement("div");el.className="ptxt";el.textContent=it.txt;if(it.grp)el.dataset.grp=it.grp;}
       box.appendChild(el);
     }
@@ -1226,7 +1239,8 @@ function buildPalette(){
   });
   groups();
 }
-function groups(){document.querySelectorAll("[data-grp]").forEach(r=>{const f=VIS[r.dataset.grp];r.hidden=f?!f():false;});}
+function groups(){document.querySelectorAll("[data-grp]").forEach(r=>{const f=VIS[r.dataset.grp];r.hidden=f?!f():false;});
+  const pb=$("priceBox");if(pb){const pr=priceOf(P);pb.innerHTML=pr.lines.map(l=>`<div><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join("")+`<div><span>Shipping</span><span>Free</span></div><div class="tot"><span>Total</span><span>${money(pr.total)}</span></div>`;}}
 function sync(){for(const k in P){const n=$("n_"+k),r=$("r_"+k);if(n)n.value=P[k];if(r)r.value=P[k];}}
 function setWS(ws){WS=ws;document.querySelectorAll(".tab").forEach(t=>{const o=t.dataset.ws===ws;t.classList.toggle("on",o);if(o)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");});
   Z={k:1,x:0,y:0};$("note").textContent="";buildPalette();draw();}
@@ -1592,14 +1606,45 @@ async function save(filename,data){
 ACTIONS.pkg=async()=>{const F=packageFiles();if(!F.length){$("note").textContent="Tick at least one part to include.";return;}
   if(P.ex_top)for(const side of["Top","Base"])if(ART[side]){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
   save(fileStem()+"-cut-package.zip",zip(F));};
-ACTIONS.buy=()=>{$("note").textContent="Not connected yet. Ordering will happen here. For now, download the order pack.";};
 ACTIONS.cas=()=>save(fileStem()+"-cassette.zip",zip(cassetteFiles(fileStem(),P.fmt==="SVG"?"svg":"dxf")));
 ACTIONS.mould=()=>save(fileStem()+"-mould.zip",zip(mouldFiles(fileStem(),P.fmt==="SVG"?"svg":"dxf")));
-ACTIONS.order=async()=>{const F=packageFiles();                       // everything a factory needs to quote and build, until ordering runs on its own website
+ACTIONS.order=async()=>save(fileStem()+"-order-pack.zip",await orderPack());                       // everything a factory needs to quote and build
+/* ───────── Ordering: pay in the shop first, then the order pack uploads by itself ─────────
+   Off until all three are filled in. host = the only site the flow runs on, shop = the shop product page, upload = the upload script address. */
+const ORDER={host:"cad.xn--hb-lka.com",shop:"https://www.xn--hb-lka.com/product-store-2/p/custom-board",upload:"https://script.google.com/macros/s/AKfycbx2LUvcIw3olGOxGyuCC5LH6zpxQLQPy4VrVWporx7B4iLUU_T3SNtle_r5_4q9nZFA/exec"};
+const orderLive=()=>!!(ORDER.shop&&ORDER.upload&&location.hostname===ORDER.host);
+async function orderPack(no){const F=packageFiles();
   for(const side of["Top","Base"])if(ART[side]){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
-  const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",design:(({qty,baseFin,...d})=>d)(P)};
-  F.push([fileStem()+"-order.json",JSON.stringify(d,null,2)]);
-  save(fileStem()+"-order-pack.zip",zip(F));};
+  const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
+  F.push([fileStem()+"-order.json",JSON.stringify(d,null,2)]);return zip(F);}
+ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet. For now, download the order pack.";return;}
+  try{localStorage.setItem("hobcad.design",JSON.stringify(P));localStorage.setItem("hobcad.order",String(Date.now()));}catch(e){}
+  location.href=ORDER.shop+"?"+new URLSearchParams(shopPick(P))+shopShot();};
+/* A small picture of the spinning board for the shop page, carried after the # so it never reaches a server. Empty if the 3D view isn’t running. */
+function shopShot(){try{if(!B3.scene)return"";const W=480,H=600;B3.yaw=.55;B3.tilt=.06;B3.zoom=1;B3.r.setPixelRatio(1);B3.r.setSize(W,H,false);b3render(W,H);const d=B3.cv.toDataURL("image/jpeg",.72).split(",")[1]||"";
+    return d&&d.length<200000?"#hobpic="+d.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""):"";}catch(e){return"";}}
+/* What the shop page should have picked on arrival. Each value is the start of the matching option name in the shop, so small renames there still match. */
+const shopPick=p=>({core:p.coreMat==="Poplar"?"poplar":p.coreMat==="Custom"?"custom":"birch",carbon:({None:"no carbon","Centre 25 mm stringer":"single 25","Twin 25 mm stringers":"twin 25","Three 25 mm beams":"three 25","Twin 50 mm stringers":"twin 50","Centre 100 mm band":"centre 100","Full carbon layer":"full"})[p.carbonOpt]||"no carbon",mould:(g=>(p.hasMould?"reorder: ":"new mould: ")+(g.top&&g.base?(p.hasMould?"new ":"")+"top and base graphics":g.top?(p.hasMould?"new ":"")+"top graphic":g.base?(p.hasMould?"new ":"")+"base graphic":p.hasMould?"same mould and graphics":"no custom graphics"))(newArt(p))});
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+async function orderPost(o){let err;for(let t=0;t<3;t++){try{const r=await fetch(ORDER.upload,{method:"POST",body:JSON.stringify(o)}),j=await r.json();if(j&&j.ok)return;err=new Error(j&&j.error||"refused");}catch(e){err=e;}await new Promise(r=>setTimeout(r,800*(t+1)));}throw err;}
+async function sendOrder(no){
+  const el=$("ord"),h=$("ordh"),t=$("ordt"),bar=$("ordbar"),fill=$("ordfill"),btn=$("ordbtn");el.hidden=false;el.style.display="flex";
+  const show=(head,text,pct,label,fn)=>{h.textContent=head;t.textContent=text;bar.hidden=pct==null;if(pct!=null)fill.style.width=Math.round(pct*100)+"%";btn.hidden=!label;btn.textContent=label||"";btn.onclick=fn||null;};
+  const close=()=>{el.hidden=true;el.style.display="none";try{history.replaceState(null,"",location.pathname);}catch(e){}};
+  const thanks=()=>show("Thanks, we have your order","We’ll check it over and contact you if there are any issues. Your board is now in line. Builds can take a few months, depending on the factory. Shipping is free. Order "+no+".",null,"Back to HØBcad",close);
+  let sent=false,pending=false;try{sent=localStorage.getItem("hobcad.sent."+no)==="1";pending=!!localStorage.getItem("hobcad.order");}catch(e){}
+  if(sent)return thanks();
+  if(!pending)return show("Payment received","Your design isn’t in this browser. Open this same page in the browser you designed your board in, and it will send by itself. Order "+no+".",null);
+  const go=async()=>{try{show("Payment received","Getting your design ready…",0);
+      try{const a=await artGet("current");if(a&&!ART.Top&&!ART.Base){ART.Top=a.Top||null;ART.Base=a.Base||null;}}catch(e){}
+      const data=await orderPack(no),CH=3145728,n=Math.max(1,Math.ceil(data.length/CH)),id=no+"-"+Date.now().toString(36);
+      for(let i=0;i<n;i++){show("Payment received","Sending your design. Keep this page open.",i/n);await orderPost({step:"part",id,order:no,n:i,data:b64(data.subarray(i*CH,(i+1)*CH))});}
+      show("Payment received","Sending your design. Keep this page open.",1);
+      await orderPost({step:"done",id,order:no,parts:n,name:fileStem(),board:P.name||"unnamed",total:money(priceOf(P).total)});
+      try{localStorage.setItem("hobcad.sent."+no,"1");localStorage.removeItem("hobcad.order");}catch(e){}
+      thanks();
+    }catch(e){show("Your design didn’t send","Your payment is safe. Check your connection and try again. Order "+no+".",null,"Try again",go);}};
+  go();}
 ACTIONS.gtpl=async()=>{const side=P.gSide,note=$("note");note.textContent="Building the template\u2026";await new Promise(r=>setTimeout(r,30));
   try{const r=await templatePsd(side);await save(fileStem()+"-"+(side==="Top"?"top-sheet":"base")+"-template.psd",r.bytes);note.textContent+=` ${r.W} × ${r.H} px at 266 dpi.`;}catch(e){note.textContent="Couldn\u2019t build the template in this browser.";}};
 ACTIONS.gsave=()=>save(fileStem()+"-"+P.gSide.toLowerCase()+"-print.svg",printSvg());
@@ -1717,10 +1762,12 @@ $("undo").addEventListener("click",()=>histGo(-1));$("redo").addEventListener("c
 document.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||""))return;
   const k=e.key.toLowerCase();if(k==="z"){e.preventDefault();histGo(e.shiftKey?1:-1);}else if(k==="y"){e.preventDefault();histGo(1);}});
 fillShapes();$("bname").value=P.name;setWS("design");
+{const no=(new URLSearchParams(location.search).get("order")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,30);if(no&&orderLive())addEventListener("DOMContentLoaded",()=>sendOrder(no));}
 artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=a.Top||null;ART.Base=a.Base||null;draw();}}).catch(()=>{});
 if(window.claude&&window.claude.use)dlAsked=Promise.resolve(window.claude.use("downloads")).then(d=>{downloads=d;}).catch(()=>{});
 </script>
 
+<div id="ord" hidden style="position:fixed;inset:0;z-index:60;background:var(--bg,#111214);color:var(--fg,#e8e8ea);display:none;align-items:center;justify-content:center;padding:28px;text-align:center"><div style="max-width:380px;width:100%"><div id="ordh" style="font:600 20px var(--sans,sans-serif);margin-bottom:10px"></div><div id="ordt" style="font:14px/1.5 var(--sans,sans-serif);opacity:.8;margin-bottom:18px"></div><div id="ordbar" role="progressbar" aria-label="Upload" style="height:6px;border-radius:3px;background:rgba(128,128,128,.3);overflow:hidden"><div id="ordfill" style="height:100%;width:0;background:var(--accent,#d96a26);transition:width .3s"></div></div><button type="button" id="ordbtn" class="pbtn go" hidden style="width:auto;padding:8px 18px"></button></div></div>
 <div id="small" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg,#111214);color:var(--fg,#e8e8ea);display:flex;align-items:center;justify-content:center;padding:28px;text-align:center"><div style="max-width:340px"><div style="font:600 20px var(--sans,sans-serif);margin-bottom:10px">HØBcad works best on a computer</div><div style="font:14px/1.5 var(--sans,sans-serif);opacity:.8;margin-bottom:20px">The design tools need a bigger screen than a phone. Open this page on a laptop or desktop for the full app.</div><button type="button" id="smallgo" style="padding:9px 18px">Carry on anyway</button></div></div>
 <script>(()=>{const el=document.getElementById("small");let ok=false;try{ok=sessionStorage.getItem("hobcad.small")==="1";}catch(e){}
 const chk=()=>{el.hidden=ok||!(Math.min(innerWidth,innerHeight)<500||innerWidth<700);if(!el.hidden)el.style.display="flex";else el.style.display="none";};
