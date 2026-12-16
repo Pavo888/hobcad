@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.68</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.69</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1630,7 +1630,13 @@ function shopShot(){try{if(!B3.scene)return"";const W=480,H=600;B3.yaw=.55;B3.ti
 /* What the shop page should have picked on arrival. Each value is the start of the matching option name in the shop, so small renames there still match. */
 const shopPick=p=>({core:p.coreMat==="Poplar"?"poplar":p.coreMat==="Custom"?"custom":"birch",carbon:({None:"no carbon","Centre 25 mm stringer":"single 25","Twin 25 mm stringers":"twin 25","Three 25 mm beams":"three 25","Twin 50 mm stringers":"twin 50","Centre 100 mm band":"centre 100","Full carbon layer":"full"})[p.carbonOpt]||"no carbon",mould:(g=>(p.hasMould?"reorder: ":"new mould: ")+(g.top&&g.base?(p.hasMould?"new ":"")+"top and base graphics":g.top?(p.hasMould?"new ":"")+"top graphic":g.base?(p.hasMould?"new ":"")+"base graphic":p.hasMould?"same mould and graphics":"no custom graphics"))(newArt(p))});
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
-async function orderPost(o){let err;for(let t=0;t<3;t++){try{const r=await fetch(ORDER.upload,{method:"POST",body:JSON.stringify(o)}),tx=await r.text();let j=null;try{j=JSON.parse(tx);}catch(e){}if(j&&j.ok)return;err=new Error(j?"script said: "+(j.error||"refused"):"reply "+r.status+": "+tx.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,160));}catch(e){err=new Error("could not reach the upload script: "+e.message);}await new Promise(r=>setTimeout(r,800*(t+1)));}throw err;}
+/* The upload script is on another site and its replies can't be read by fetch in every browser. So parts are posted without reading the reply, and the last step is asked for with a script tag, whose answer always comes back. */
+const orderAsk=q=>new Promise((ok,no)=>{const cb="hobcb"+Date.now().toString(36)+Math.floor(Math.random()*1e6),el=document.createElement("script"),end=()=>{clearTimeout(tm);try{delete window[cb];}catch(e){}el.remove();},tm=setTimeout(()=>{end();no(new Error("no answer from the upload script"));},60000);
+  window[cb]=v=>{end();ok(v);};el.onerror=()=>{end();no(new Error("the upload script did not load"));};el.src=ORDER.upload+"?"+new URLSearchParams({...q,callback:cb});document.head.appendChild(el);});
+async function orderPost(o){let err;for(let t=0;t<3;t++){try{
+      if(o.step==="part"){await fetch(ORDER.upload,{method:"POST",mode:"no-cors",body:JSON.stringify(o)});return;}
+      const j=await orderAsk(o);if(j&&j.ok)return;err=new Error("script said: "+(j&&j.error||"refused"));if(j&&j.missing!=null)throw err;
+    }catch(e){if(e===err)throw e;err=o.step==="part"?new Error("could not reach the upload script: "+e.message):e;}await new Promise(r=>setTimeout(r,800*(t+1)));}throw err;}
 async function sendOrder(no){
   const el=$("ord"),h=$("ordh"),t=$("ordt"),bar=$("ordbar"),fill=$("ordfill"),btn=$("ordbtn");el.hidden=false;el.style.display="flex";
   const show=(head,text,pct,label,fn)=>{h.textContent=head;t.textContent=text;bar.hidden=pct==null;if(pct!=null)fill.style.width=Math.round(pct*100)+"%";btn.hidden=!label;btn.textContent=label||"";btn.onclick=fn||null;};
