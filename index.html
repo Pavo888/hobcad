@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.69</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.70</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1244,7 +1244,7 @@ function buildPalette(){
   groups();
 }
 function groups(){document.querySelectorAll("[data-grp]").forEach(r=>{const f=VIS[r.dataset.grp];r.hidden=f?!f():false;});
-  const pb=$("priceBox");if(pb){const pr=priceOf(P);pb.innerHTML=pr.lines.map(l=>`<div><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join("")+`<div><span>Shipping</span><span>Free</span></div><div class="tot"><span>Total</span><span>${money(pr.total)}</span></div>`;}}
+  const pb=$("priceBox");if(pb){const pr=priceOf(P);pb.innerHTML=pr.lines.map(l=>`<div><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join("")+`<div><span>Shipping</span><span>Included</span></div><div class="tot"><span>Total</span><span>${money(pr.total)}</span></div>`;}}
 function sync(){for(const k in P){const n=$("n_"+k),r=$("r_"+k);if(n)n.value=P[k];if(r)r.value=P[k];}}
 function setWS(ws){WS=ws;document.querySelectorAll(".tab").forEach(t=>{const o=t.dataset.ws===ws;t.classList.toggle("on",o);if(o)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");});
   Z={k:1,x:0,y:0};$("note").textContent="";buildPalette();draw();}
@@ -1641,7 +1641,7 @@ async function sendOrder(no){
   const el=$("ord"),h=$("ordh"),t=$("ordt"),bar=$("ordbar"),fill=$("ordfill"),btn=$("ordbtn");el.hidden=false;el.style.display="flex";
   const show=(head,text,pct,label,fn)=>{h.textContent=head;t.textContent=text;bar.hidden=pct==null;if(pct!=null)fill.style.width=Math.round(pct*100)+"%";btn.hidden=!label;btn.textContent=label||"";btn.onclick=fn||null;};
   const close=()=>{el.hidden=true;el.style.display="none";try{history.replaceState(null,"",location.pathname);}catch(e){}};
-  const thanks=()=>show("Thanks, we have your order","We’ll check it over and contact you if there are any issues. Your board is now in line. Builds can take a few months, depending on the factory. Shipping is free. Order "+no+".",null,"Back to HØBcad",close);
+  const thanks=()=>show("Thanks, we have your order","We’ll check it over and contact you if there are any issues. Your board is now in line. Builds can take a few months, depending on the factory. Shipping is included. Order "+no+".",null,"Back to HØBcad",close);
   let sent=false,pending=false;try{sent=localStorage.getItem("hobcad.sent."+no)==="1";pending=!!localStorage.getItem("hobcad.order");}catch(e){}
   if(sent)return thanks();
   if(!pending)return show("Payment received","Your design isn’t in this browser. Open this same page in the browser you designed your board in, and it will send by itself. Order "+no+".",null);
