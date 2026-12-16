@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.67</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.68</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1630,7 +1630,7 @@ function shopShot(){try{if(!B3.scene)return"";const W=480,H=600;B3.yaw=.55;B3.ti
 /* What the shop page should have picked on arrival. Each value is the start of the matching option name in the shop, so small renames there still match. */
 const shopPick=p=>({core:p.coreMat==="Poplar"?"poplar":p.coreMat==="Custom"?"custom":"birch",carbon:({None:"no carbon","Centre 25 mm stringer":"single 25","Twin 25 mm stringers":"twin 25","Three 25 mm beams":"three 25","Twin 50 mm stringers":"twin 50","Centre 100 mm band":"centre 100","Full carbon layer":"full"})[p.carbonOpt]||"no carbon",mould:(g=>(p.hasMould?"reorder: ":"new mould: ")+(g.top&&g.base?(p.hasMould?"new ":"")+"top and base graphics":g.top?(p.hasMould?"new ":"")+"top graphic":g.base?(p.hasMould?"new ":"")+"base graphic":p.hasMould?"same mould and graphics":"no custom graphics"))(newArt(p))});
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
-async function orderPost(o){let err;for(let t=0;t<3;t++){try{const r=await fetch(ORDER.upload,{method:"POST",body:JSON.stringify(o)}),j=await r.json();if(j&&j.ok)return;err=new Error(j&&j.error||"refused");}catch(e){err=e;}await new Promise(r=>setTimeout(r,800*(t+1)));}throw err;}
+async function orderPost(o){let err;for(let t=0;t<3;t++){try{const r=await fetch(ORDER.upload,{method:"POST",body:JSON.stringify(o)}),tx=await r.text();let j=null;try{j=JSON.parse(tx);}catch(e){}if(j&&j.ok)return;err=new Error(j?"script said: "+(j.error||"refused"):"reply "+r.status+": "+tx.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,160));}catch(e){err=new Error("could not reach the upload script: "+e.message);}await new Promise(r=>setTimeout(r,800*(t+1)));}throw err;}
 async function sendOrder(no){
   const el=$("ord"),h=$("ordh"),t=$("ordt"),bar=$("ordbar"),fill=$("ordfill"),btn=$("ordbtn");el.hidden=false;el.style.display="flex";
   const show=(head,text,pct,label,fn)=>{h.textContent=head;t.textContent=text;bar.hidden=pct==null;if(pct!=null)fill.style.width=Math.round(pct*100)+"%";btn.hidden=!label;btn.textContent=label||"";btn.onclick=fn||null;};
@@ -1639,15 +1639,15 @@ async function sendOrder(no){
   let sent=false,pending=false;try{sent=localStorage.getItem("hobcad.sent."+no)==="1";pending=!!localStorage.getItem("hobcad.order");}catch(e){}
   if(sent)return thanks();
   if(!pending)return show("Payment received","Your design isn’t in this browser. Open this same page in the browser you designed your board in, and it will send by itself. Order "+no+".",null);
-  const go=async()=>{try{show("Payment received","Getting your design ready…",0);
+  const go=async()=>{let at="building the pack";try{show("Payment received","Getting your design ready…",0);
       try{const a=await artGet("current");if(a&&!ART.Top&&!ART.Base){ART.Top=a.Top||null;ART.Base=artIn(a.Base);}}catch(e){}
       const data=await orderPack(no),CH=3145728,n=Math.max(1,Math.ceil(data.length/CH)),id=no+"-"+Date.now().toString(36);
-      for(let i=0;i<n;i++){show("Payment received","Sending your design. Keep this page open.",i/n);await orderPost({step:"part",id,order:no,n:i,data:b64(data.subarray(i*CH,(i+1)*CH))});}
-      show("Payment received","Sending your design. Keep this page open.",1);
+      for(let i=0;i<n;i++){at="sending part "+(i+1)+" of "+n+", "+Math.round(data.length/1024)+" KB";show("Payment received","Sending your design. Keep this page open.",i/n);await orderPost({step:"part",id,order:no,n:i,data:b64(data.subarray(i*CH,(i+1)*CH))});}
+      show("Payment received","Sending your design. Keep this page open.",1);at="finishing";
       await orderPost({step:"done",id,order:no,parts:n,name:fileStem(),board:P.name||"unnamed",total:money(priceOf(P).total)});
       try{localStorage.setItem("hobcad.sent."+no,"1");localStorage.removeItem("hobcad.order");}catch(e){}
       thanks();
-    }catch(e){show("Your design didn’t send","Your payment is safe. Check your connection and try again. Order "+no+".",null,"Try again",go);}};
+    }catch(e){show("Your design didn’t send","Your payment is safe. Check your connection and try again. Order "+no+". ["+at+": "+String(e&&e.message||e).slice(0,220)+"]",null,"Try again",go);}};
   go();}
 ACTIONS.gtpl=async()=>{const side=P.gSide,note=$("note");note.textContent="Building the template\u2026";await new Promise(r=>setTimeout(r,30));
   try{const r=await templatePsd(side);await save(fileStem()+"-"+(side==="Top"?"top-sheet":"base")+"-template.psd",r.bytes);note.textContent+=` ${r.W} × ${r.H} px at 266 dpi.`;}catch(e){note.textContent="Couldn\u2019t build the template in this browser.";}};
