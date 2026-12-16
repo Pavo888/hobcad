@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.66</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.67</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -239,7 +239,7 @@ const SECTIONS={
   {t:"Mould",grp:"home",items:[{sel:["moT","MDF thickness",[[12,"12 mm"],[15,"15 mm"],[18,"18 mm"],[25,"25 mm"]]]},{sel:["moSheet","MDF sheet",Object.keys(SHEETS)]},
     ["moN","Long ribs",3,12,1],["moS","Cross rib spacing",100,400,10],["moH","Rib height",40,200,5],["moM","Margin",20,150,5],["moSkin","Skin",0,10,.5],["moClr","Slot clearance",0,.5,.05],["moBit","Cutter Ø",3,12,.5],["moP","Pressure, bar",.2,6,.05],
     {btn:["mould","Download mould (zip)"]},{txt:"For building at home. The vacuum bag build uses a bottom mould, the home press a top and bottom. Long ribs carry the camber and kicks, cross ribs slot over them halfway at each crossing, so it holds together with no bolts. Slots have dogbone corners for the cutter, and every outside corner is rounded 10 mm so the bag has nothing to catch on. Skin is a bendable sheet (hardboard or thin ply). Its slots drop over tabs on the outer long ribs, and the cassette pegs go through it into notches in the ribs. Every rib is marked to match the plan."}]},
-  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)"]},{txt:"Payment isn’t connected yet. The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file."}]}]
+  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)"]},{txt:"The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file."}]}]
 };
 const VIS={prog:()=>P.type==="progressive",radial:()=>P.type==="radial",quad:()=>P.type==="quadratic",spline:()=>P.type==="spline",rear:()=>!P.mirror,
   ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!!P.blank,ureblank:()=>P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&!!P.hasMould&&custArt("Top"),reBase:()=>isHP(P)&&!!P.hasMould&&custArt("Base"),gstd:()=>P.gSide==="Base"&&!isStd(ART.Base)};
