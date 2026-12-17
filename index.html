@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.72</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.73</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -173,7 +173,7 @@ const HOMENOTE="This shows how the kit fits together. It is not a guide to build
 const MOTYPE=["Vacuum bag","Press, top and bottom"];
 /* Build methods. HØB Custom is the factory route: the page shows the order and nothing else. The two home builds add the cut parts, the cassette and the MDF rib mould. */
 const BUILDS=["HØB Custom","Home build press","Home build vacuum bag"],isHP=p=>p.build===BUILDS[0];
-const ALU={rho:2.7,E:69000,yield:276,cte:23};                           // 6061-T6 handbook figures: g/cm3, MPa, MPa, µm/m/K
+const ALU={rho:2.7,E:69000,yield:276,ymin:240,cte:23},PLATE_T=[3,2.5,2],plateR=t=>t*ALU.E/(2*ALU.ymin),plateT=p=>{const k=Math.min(p.tipr,p.tailr);return PLATE_T.find(t=>k>=plateR(t))||2;};   // the plate is the thickest of 3, 2.5 or 2 mm that still springs back flat from the tightest kick: surface stress t·E/2R kept at or under the guaranteed minimum yield of 6061-T6 (240 MPa; typical is 276)                           // 6061-T6 handbook figures: g/cm3, MPa, MPa, µm/m/K
 const EXVIEWS=[["Kit","Parts list"],["Steps","Assembly steps"],["Parts","Cut parts"],["Cassette","Cassette"],["Mould","Mould plans"],["Mould 3D","Mould in 3D"],["Board 3D","Board in 3D"]];
 function normBuild(){                                                   // older saved boards carry the old build names; the mould type follows the build method
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
@@ -234,7 +234,7 @@ const SECTIONS={
   {t:"Parts",grp:"home",items:[{chk:["ex_out","Finished outline"]},{chk:["ex_base","Base, edge subtracted"]},{chk:["ex_core","Core, wood and inserts"]},{chk:["ex_sw","Sidewall channel or ABS strip"]},
     {chk:["ex_top","Print files for artwork (PDF)"]},{chk:["ex_cprof","Core thickness profile (CSV)"]},{chk:["ex_camber","Camber profile (CSV)"]},{chk:["ex_spec","Spec sheet"]},{chk:["ex_cas","Cassette, top sheet and core ears"]},{chk:["ex_mould","Mould ribs, nested on sheets"]}]},
   {t:"Download",grp:"home",items:[{btn:["pkg","Download cut package (zip)","go"]},{txt:"One zip with the kit parts list and assembly steps, a drawing per part, full size in millimetres, the profiles, a spec sheet, and a print PDF for each side that has artwork."},{txt:HOMENOTE}]},
-  {t:"Cassette",grp:"home",items:[["casB","Plate thickness",2,5,.5],["casM","End margin",30,150,5],["casS","Side margin",20,60,1],["casPin","Pin Ø",4,10,1],["casPos","Pin position %",25,75,5],["casStud","Edge pin gap",100,300,5],["casClr","Pin clearance",0,1,.1],["casTop","Top sheet",1,2,.5],
+  {t:"Cassette",grp:"home",items:[["casM","End margin",30,150,5],["casS","Side margin",20,60,1],["casPin","Pin Ø",4,10,1],["casPos","Pin position %",25,75,5],["casStud","Edge pin gap",100,300,5],["casClr","Pin clearance",0,1,.1],["casTop","Top sheet",1,2,.5],
     {btn:["cas","Download cassette (zip)"]},{txt:"One flat aluminium plate that the board is laid up on and that bends to the mould. Four locating pins stand just outside the board. With urethane sidewalls they are two each side between the board centre and the feet, and the core drops over them through poured urethane ears. With ABS sidewalls there is one in each outside corner of the square nose and tail spacer pieces. The spare material is trimmed off after pressing. The pins come up through punched holes in the topsheet. Short pins around the outline hold the base and edges. A notch on each side and a slot at each end sit over pegs on the mould. A plain thin top sheet goes on last."}]},
   {t:"Mould",grp:"home",items:[{sel:["moT","MDF thickness",[[12,"12 mm"],[15,"15 mm"],[18,"18 mm"],[25,"25 mm"]]]},{sel:["moSheet","MDF sheet",Object.keys(SHEETS)]},
     ["moN","Long ribs",3,12,1],["moS","Cross rib spacing",100,400,10],["moH","Rib height",40,200,5],["moM","Margin",20,150,5],["moSkin","Skin",0,10,.5],["moClr","Slot clearance",0,.5,.05],["moBit","Cutter Ø",3,12,.5],["moP","Pressure, bar",.2,6,.05],
@@ -455,7 +455,7 @@ const rectPts=(cx,cy,l,w)=>[[cx-l/2,cy-w/2],[cx+l/2,cy-w/2],[cx+l/2,cy+w/2],[cx-
 function mould(p,g){
   const tipNs=-g.h-p.nl,tipTs=g.h+p.tl,tipN=g.X0,tipT=g.X1,M=p.moM,t=p.moT,skin=p.moSkin,H=p.moH,press=p.moType!==MOTYPE[0];   // the mould is built to the pressed shape, so x in here is distance along the ground; the flat parts are carried across with g.px()
   const RX=pts=>pts.map(([x,y])=>[g.px(x),y]);
-  const K=p.ex_cas?cassette(p,g):null,cas=K?p.casB:0,tsh=K?p.casTop:0,lift=cas+tsh;   // the cassette plate and top sheet are the same thickness all over, so the ribs keep their shape and the stack is simply that much taller
+  const K=p.ex_cas?cassette(p,g):null,cas=K?plateT(p):0,tsh=K?p.casTop:0,lift=cas+tsh;   // the cassette plate and top sheet are the same thickness all over, so the ribs keep their shape and the stack is simply that much taller
   const zE=x=>g.z(g.sx(x));                                                // past the tips the face carries straight on
   const cp=coreProfile(p,g),gB=(GLASS[p.glassB]||GLASS.Custom).t+(p.edgeGlass?.2:0),gT=(GLASS[p.glassT]||GLASS.Custom).t;
   const thick=x=>baseTh(p)+gB+cp.t(Math.max(tipNs,Math.min(tipTs,g.sx(x))))+gT+p.topT;
@@ -551,22 +551,22 @@ function cassette(p,g){
   const stackAt=x=>baseTh(p)+gB+cp.t(x)+gT+p.topT,stPin=Math.min(...pins.map(q=>stackAt(q.x))),earZ=baseTh(p)+gB;
   const pinH=Math.ceil(stPin*2)/2,pinOK=true,clrD=pd+3,studH=Math.max(1,Math.floor((p.edgeH-.3)*2)/2);   // locating pins stay well below the top of the board, edge pins below the top of the steel edge
   /* the plate itself */
-  const kg=L*W*p.casB*ALU.rho/1e6,topKg=L*W*p.casTop*ALU.rho/1e6,rMin=Math.ceil(p.casB*ALU.E/ALU.yield/10)*10,kickR=Math.min(p.tipr,p.tailr);   // radius the plate takes at half its yield stress: t·E/(2·0.5·yield)
-  const Mb=R=>ALU.E*p.casB**3/(12*R),bendBar=10*Math.max(2*Mb(p.tipr)/p.nl**2,2*Mb(p.tailr)/p.tl**2);      // pressure that bends the overhanging tip of the plate to the kick radius, plate as a cantilever
+  const kg=L*W*plateT(p)*ALU.rho/1e6,topKg=L*W*p.casTop*ALU.rho/1e6,rMin=Math.ceil(plateR(plateT(p))),kickR=Math.min(p.tipr,p.tailr);
+  const Mb=R=>ALU.E*plateT(p)**3/(12*R),bendBar=10*Math.max(2*Mb(p.tipr)/p.nl**2,2*Mb(p.tailr)/p.tl**2);      // pressure that bends the overhanging tip of the plate to the kick radius, plate as a cantilever
   const dT=60,span=Math.max(...pins.map(q=>q.x))-Math.min(...pins.map(q=>q.x)),grow=span*(ALU.cte-4)*1e-6*dT;                            // aluminium against wood along the grain between the pin pairs, 20 to 80 °C
   const inMould=lay.on&&xs>=tipN-p.moM&&W<=Math.ceil(widest+2*p.moM)&&pegY+pegD/2+5<=Math.ceil(widest+2*p.moM)/2;
-  const st0=stackAt(pins[0].x),k=8,Y1=h+150+(p.casB+st0+p.casTop+4)*k,Y3=Y1+70;
+  const st0=stackAt(pins[0].x),k=8,Y1=h+150+(plateT(p)+st0+p.casTop+4)*k,Y3=Y1+70;
   return{corner,SP,span,xs,xe,L,W,tipN,tipT,xm,pins,studs,plate,pegs,pegD,pegY,pegIn,nw,nd,ed,pd,sd,clr,earR,earM,pocM,slot,fit,dx,grown,stackAt,stPin,earZ,casM0:p.casM-15,pinH,pinOK,studH,kg,topKg,rMin,kickR,bendBar,grow,dT,inMould,widest,pitch,k,Y1,Y3,yE,jE,clrD,below:Y3+10*30+40};
 }
 function cassetteLines(C){return[
-  `Cassette plate ${Math.round(C.L)} × ${C.W} × ${f1(P.casB)} mm aluminium, about ${f1(C.kg)} kg`,
+  `Cassette plate ${Math.round(C.L)} × ${C.W} × ${f1(plateT(P))} mm 6061-T6 aluminium, about ${f1(C.kg)} kg`,
   `4 locating pins Ø${C.pd} mm, ${C.corner?"one in each outside corner of the spacer pieces":C.dx+" mm either side of the stance centre"}, standing ${f1(C.pinH)} mm, up through the topsheet (the board is ${f1(C.stPin)} mm thick there)`,
   `${C.studs.length} edge pins Ø${C.sd} mm about every ${Math.round(C.pitch)} mm round the outline, standing ${f1(C.studH)} mm, below the top of the ${f1(P.edgeH)} mm steel edge`,
   C.corner?`Spacer pieces are cut square, ${C.SP.map(q=>`${q.nose?"nose":"tail"} ${Math.round(q.len)} × ${q.W}`).join(", ")} mm. Nose holes round, tail holes slotted ±${C.slot} mm`:`Core ears are urethane, poured in pockets ${Math.round(2*(C.earR+C.pocM))} mm wide. Nose-side holes round, tail-side slotted ±${C.slot} mm`,
   `Top sheet ${Math.round(C.L)} × ${C.W} × ${f1(P.casTop)} mm plain aluminium, same outline, about ${f1(C.topKg)} kg, rounded corners, laid on last`,
   `The top sheet has Ø${C.clrD} mm clearance holes over the four locating pins, so it never bears on them`,
   `Sits on the mould over four ${C.pegD} mm pegs: a notch each side at mid-length, a slot at each end${C.yE?`, ${f1(Math.abs(C.yE))} mm off the centreline over a long rib`:""}`,
-  `Cut flat, bends to the mould: fine down to a ${C.rMin} mm kick radius, this board’s tightest is ${Math.round(C.kickR)} mm`,
+  `Plate thickness follows the tightest kick, ${Math.round(C.kickR)} mm: ${C.kickR<C.rMin?`${f1(plateT(P))} mm is the thinnest plate used and may keep a slight curve`:`${f1(plateT(P))} mm springs back flat from ${C.rMin} mm`}`,
   `About ${C.bendBar.toFixed(2)} bar pulls the plate into the tightest kick (rough estimate)`,
   `Plate, pin, ear, notch and peg sizes are working assumptions, not tested`];}
 function drawCassette(C0){
@@ -585,12 +585,12 @@ function drawCassette(C0){
   /* cross-section at the nose-side pins: true width, thickness ×k */
   const q=C.pins[0],x=q.x,hf=halfAt(g,x),cx=xs+half,Y=C.Y1,cp=coreProfile(P,g),gB=(GLASS[P.glassB]||GLASS.Custom).t+(P.edgeGlass?.2:0),gT=(GLASS[P.glassT]||GLASS.Custom).t;
   const bar=(y0,y1,z0,t,fill,extra="")=>`<rect x="${cx+Math.min(y0,y1)}" y="${Y-(z0+t)*k}" width="${Math.abs(y1-y0)}" height="${t*k}" fill="${fill}" ${extra}/>`;
-  let z=0;s+=bar(-half,half,z,P.casB,"#8d949e");z+=P.casB;
+  let z=0;s+=bar(-half,half,z,plateT(P),"#8d949e");z+=plateT(P);
   s+=bar(-hf+P.edgeW,hf-P.edgeW,z,baseTh(P),"#24262b");for(const sy of[-1,1])s+=bar(sy*hf,sy*(hf-P.edgeW),z,P.edgeH,"#c9ced6");
   const zc=z+baseTh(P)+gB,tc=cp.t(x),out=Math.abs(q.y)+C.earR,sw=Math.min(P.swW,hf);
   s+=bar(-hf,hf,z+baseTh(P),gB,"#d9d4b8")+(C.corner?bar(-out,out,zc,tc,"#3b3e44"):bar(-hf+sw,hf-sw,zc,tc,"var(--wood)"))+bar(-hf,hf,zc+tc,gT+P.topT,"#d9d4b8");
-  for(const sy of[-1,1])s+=(C.corner?"":bar(sy*(hf-sw),sy*out,zc,tc,ure))+bar(sy*Math.abs(q.y)-C.pd/2,sy*Math.abs(q.y)+C.pd/2,0,P.casB+C.pinH,"#e8eaee",`stroke="#111" ${NS}`);
-  s+=bar(-half,half,P.casB+C.stackAt(x),P.casTop,"#b9bec6",`stroke="#111" ${NS}`);
+  for(const sy of[-1,1])s+=(C.corner?"":bar(sy*(hf-sw),sy*out,zc,tc,ure))+bar(sy*Math.abs(q.y)-C.pd/2,sy*Math.abs(q.y)+C.pd/2,0,plateT(P)+C.pinH,"#e8eaee",`stroke="#111" ${NS}`);
+  s+=bar(-half,half,plateT(P)+C.stackAt(x),P.casTop,"#b9bec6",`stroke="#111" ${NS}`);
   s+=`<text x="${xs}" y="${Y+34}" font-size="20">section at the nose${C.corner?"":"-side"} locating pins, true width, thickness ×${k}. plate below, top sheet above with clearance holes at the pins</text>`;
   cassetteLines(C).forEach((t,i)=>s+=`<text x="${xs}" y="${C.Y3+i*30}" font-size="20"${i<3?' style="fill:var(--fg)"':""}>${esc(t)}</text>`);
   return s;
@@ -818,9 +818,9 @@ function kit(p,g){
   for(const k of M.skins)add(k.mark,k.name==="bottom-skin"?"Bottom skin":"Top skin",1,"Hardboard or thin ply",f1(p.moSkin),`${k.l} × ${k.w}`,"mould-"+k.name);
   if(M.pegs.length)add("PEG","Cassette pegs",M.pegs.length,"Hardwood dowel",`Ø${K.pegD}`,`${f1(M.pegLen)} long`,"cut from dowel");
   if(K){sec("Cassette");
-    add("CAS","Cassette plate",1,"Aluminium 6061-T6",f1(p.casB),`${Math.round(K.L)} × ${K.W}`,"cassette-plate");
-    add("PIN","Locating pins",4,"Steel dowel pin",`Ø${K.pd}`,`${f1(p.casB+K.pinH)} long`,"holes in cassette-plate");
-    add("EPIN","Edge pins",K.studs.length,"Steel dowel pin",`Ø${K.sd}`,`${f1(p.casB+K.studH)} long`,"holes in cassette-plate");
+    add("CAS","Cassette plate",1,"Aluminium 6061-T6",f1(plateT(p)),`${Math.round(K.L)} × ${K.W}`,"cassette-plate");
+    add("PIN","Locating pins",4,"Steel dowel pin",`Ø${K.pd}`,`${f1(plateT(p)+K.pinH)} long`,"holes in cassette-plate");
+    add("EPIN","Edge pins",K.studs.length,"Steel dowel pin",`Ø${K.sd}`,`${f1(plateT(p)+K.studH)} long`,"holes in cassette-plate");
     add("TOP","Top sheet",1,"Aluminium sheet",f1(p.casTop),`${Math.round(K.L)} × ${K.W}`,"cassette-top-sheet");}
   sec("Board");
   const over=(b=>`${Math.round(b.w)+40} × ${Math.round(b.h)+40}`)(bbox(o));
@@ -960,7 +960,7 @@ function draw(){
   let dpi=0,needPx=0;
   if(WS==="graphics"){const b=artBox(g,P.gSide);if(b&&!b.a.std){dpi=b.a.w/(b.w/25.4);needPx=Math.ceil(b.w/25.4*150);}   // print resolution at the size the image is placed
     extra=`<span>Side <b>${esc(P.gSide)}</b></span><span>Bleed <b>${P.bleed} mm</b></span>`+(b&&!b.a.std?`<span>Print <b${dpi<150?' style="color:var(--warn)"':""}>${Math.round(dpi)} dpi${dpi<150?", too low":""}</b></span>`:"");}
-  if(WS==="export")extra=KIT?`<span>Kit <b>${KIT.rows.filter(r=>!r.sec).length} lines, ${kitSteps(KIT.M).length} steps</b></span><span>MDF sheets <b>${KIT.M.nest.sheets.length}</b></span><span>Build <b>${esc(P.build)}</b></span>`:MO?`<span>Ribs <b>${MO.ribs.length} (${MO.ly.length} long + ${MO.cx.length} cross${MO.press?", top and bottom":""})</b></span><span>MDF sheets <b>${MO.press?`${MO.nB} bottom + ${MO.nT} top, ${MO.nest.sheets.length} total`:MO.nest.sheets.length}</b></span><span>Load <b>${f1(MO.Fb/1000)} kN on the board, ${f1(MO.Fm/1000)} kN on the mould</b></span>`:CV?`<span>Cassette <b>${Math.round(CA.L)} × ${CA.W} × ${f1(P.casB)} mm</b></span><span>Pins <b>4 locating + ${CA.studs.length} edge</b></span><span>Plate <b>${f1(CA.kg)} kg</b></span>`:HP?`<span>Build <b>${esc(P.build)}</b></span>`:`<span>Base inset <b>${f1(P.edgeW)} mm</b></span><span>Format <b>${esc(P.fmt)}</b></span><span>Build <b>${esc(P.build)}</b></span>`;
+  if(WS==="export")extra=KIT?`<span>Kit <b>${KIT.rows.filter(r=>!r.sec).length} lines, ${kitSteps(KIT.M).length} steps</b></span><span>MDF sheets <b>${KIT.M.nest.sheets.length}</b></span><span>Build <b>${esc(P.build)}</b></span>`:MO?`<span>Ribs <b>${MO.ribs.length} (${MO.ly.length} long + ${MO.cx.length} cross${MO.press?", top and bottom":""})</b></span><span>MDF sheets <b>${MO.press?`${MO.nB} bottom + ${MO.nT} top, ${MO.nest.sheets.length} total`:MO.nest.sheets.length}</b></span><span>Load <b>${f1(MO.Fb/1000)} kN on the board, ${f1(MO.Fm/1000)} kN on the mould</b></span>`:CV?`<span>Cassette <b>${Math.round(CA.L)} × ${CA.W} × ${f1(plateT(P))} mm</b></span><span>Pins <b>4 locating + ${CA.studs.length} edge</b></span><span>Plate <b>${f1(CA.kg)} kg</b></span>`:HP?`<span>Build <b>${esc(P.build)}</b></span>`:`<span>Base inset <b>${f1(P.edgeW)} mm</b></span><span>Format <b>${esc(P.fmt)}</b></span><span>Build <b>${esc(P.build)}</b></span>`;
   const sv=P.name?(SAVEDC||(SAVEDC=savedBoards()))[P.name]:null,same=sv&&Object.keys(DEF).every(k=>SAVESKIP.includes(k)||sv[k]===undefined||sv[k]===P[k]||(k==="build"&&!BUILDS.includes(sv[k])&&isHP(P)));
   const saved=sv?`<span><b>${esc(P.name)}${same?"":"*"}</b></span>`:"";      // the name shows once the board is saved, and says so when the design has moved on since
   $("stats").innerHTML=`${saved}<span>Length <b>${f1(g.pressed/10)} cm</b></span><span>Running <b>${P.rl} mm</b></span><span>Widths <b>${P.nw} / ${Math.round(g.waist)} / ${P.tw} mm</b></span><span>Sidecut <b>${rad}</b></span>`+extra;
@@ -980,7 +980,6 @@ function draw(){
   if(CA&&(CV||MO||KIT)){
     if(CV&&CA.grown)w.push(`The side margin is too small for the locating pins and their ears, so the plate is drawn ${CA.W} mm wide.`);
     if(CV&&!CA.pinOK)w.push(`The board is only ${f1(CA.stPin)} mm thick at the locating pins, too thin for a pin that holds the core and still stays below the top of the board. Move the pins toward the feet.`);
-    if(CV&&CA.kickR<CA.rMin)w.push(`A kick radius of ${Math.round(CA.kickR)} mm is tighter than the ${CA.rMin} mm this plate springs back from, so it would take a permanent bend. Use a thinner plate or a larger kick radius.`);
     if(!CA.inMould)w.push("The cassette plate is bigger than the mould face. Raise the mould margin or lower the cassette margins.");
   }
   if(MO&&MO.nest.over)w.push("Some ribs are longer or taller than the MDF sheet. Choose a bigger sheet or lower the rib height.");
@@ -1076,7 +1075,7 @@ function show3d(M,g){
   V3.last={M,g};
   loadThree().then(()=>{if(!V3.last||P.exView!=="Mould 3D"||WS!=="export")return;
     ensure3d(host);const{M:m,g:gg}=V3.last;
-    const key=JSON.stringify([P.moType,P.moT,P.moN,P.moS,P.moH,P.moM,P.moSkin,P.moClr,P.moBit,P.nl,P.rl,P.tl,P.nw,P.tw,P.camber,P.cset,P.crn,P.crt,P.tipr,P.tailr,P.type,P.r,P.qt,P.qc,P.rn,P.rc,P.rt,P.ctn,P.ctf,P.ctc,P.ctr,P.ctt,P.glassB,P.glassT,P.baseMat,P.nfull,P.nblunt,P.tfull,P.tblunt,P.bias,P.stance,P.setback,P.cw,P.ffw,P.bfw,P.ffx,P.bfx,P.edgeGlass,P.ex_cas,P.casB,P.casTop,P.casM,P.casS,P.casPin,P.casPos,P.casStud,P.casClr,P.topT]);
+    const key=JSON.stringify([P.moType,P.moT,P.moN,P.moS,P.moH,P.moM,P.moSkin,P.moClr,P.moBit,P.nl,P.rl,P.tl,P.nw,P.tw,P.camber,P.cset,P.crn,P.crt,P.tipr,P.tailr,P.type,P.r,P.qt,P.qc,P.rn,P.rc,P.rt,P.ctn,P.ctf,P.ctc,P.ctr,P.ctt,P.glassB,P.glassT,P.baseMat,P.nfull,P.nblunt,P.tfull,P.tblunt,P.bias,P.stance,P.setback,P.cw,P.ffw,P.bfw,P.ffx,P.bfx,P.edgeGlass,P.ex_cas,plateT(P),P.casTop,P.casM,P.casS,P.casPin,P.casPos,P.casStud,P.casClr,P.topT]);
     V3.cv.style.display="";V3.bar.style.display="flex";V3.hint.style.display="";
     if(key!==V3.key||!V3.scene){V3.key=key;build3d(m,gg);}
     if(!V3.dist)V3.dist=m.L*1.35;
@@ -1300,7 +1299,7 @@ function specSheet(g){
    `LAYUP`,`Base ${P.baseMat}${P.baseMat==="Custom"?", "+f1(P.baseT)+" mm":""}. Cut size ${Math.round(bb.w)} x ${Math.round(bb.h)} mm (outline less ${f1(P.edgeW)} mm edge)`,
    `Edges ${P.edgeType}, ${f1(P.edgeH)} high x ${f1(P.edgeW)} wide`,`Glass bottom ${P.glassB}${P.edgeGlass?" plus 6 oz inside-edge glass":""}, top ${P.glassT}, carbon: ${P.carbonOpt}`,`Topsheet ${P.topType}, ${f1(P.topT)} mm, bleed ${P.bleed} mm`,
    `Stack at ${Math.round(st.sx)} mm: ${f1(st.total)} mm (glass thickness is a nominal figure)`,``,
-   ...(!isHP(P)&&P.ex_cas?(C=>[`CASSETTE`,`The board is laid up on a flat ${f1(P.casB)} mm aluminium plate, ${Math.round(C.L)} x ${C.W} mm, that bends to the mould.`,
+   ...(!isHP(P)&&P.ex_cas?(C=>[`CASSETTE`,`The board is laid up on a flat ${f1(plateT(P))} mm aluminium plate, ${Math.round(C.L)} x ${C.W} mm, that bends to the mould.`,
      C.corner?`The four locating pins go through holes in the outside corners of the square nose and tail spacer pieces (TIP_SPACER and PIN_HOLES in the core drawing, and on the glue-up template). The topsheet is the full printed sheet, punched at each pin. Everything outside the board is trimmed off after pressing.`:`The core carries four urethane ears with pin holes (CORE_EAR and PIN_HOLES in the core drawing, POUR_POCKET in the sidewall channel drawing). The topsheet is the full printed sheet, punched at each pin. Trim the ears off with the flash after pressing.`,``])(cassette(P,g)):[]),
    `NOTES`,isHP(P)?`All drawings are DXF, full size in millimetres, with the board lying horizontal and the nose on the left. Zero is ${FACM} mm outside the bottom-left corner of the finished board (nose tip at X ${FACM}, lowest point of the outline at Y ${FACM}), so every coordinate is positive. Every drawing shares that zero, so the parts overlay.`:`All drawings are full size in millimetres, with the board lying horizontal and the nose on the left. Zero is ${FACM} mm outside the bottom-left corner of the cassette plate, so every coordinate is positive. The board and cassette drawings all share that zero, so the parts overlay and the pin holes line up. Each mould sheet and skin has zero at its own bottom-left corner.`,
    `The profile CSVs measure x from the nose tip.`,`Insert circles mark centres at 6 mm diameter, not the finished hole size.`,`Base print files (PDF, SVG, PSD) are mirrored across the board, ready to print on the back of a clear base.`,
@@ -1426,7 +1425,7 @@ function cassetteSpec(g,C){
    `WHAT IT IS`,`One flat aluminium plate that the board is laid up on. It is cut flat, bends to the curve of the mould under the ${press?"press":"vacuum bag"} and springs back flat afterwards.`,
    `Four locating pins stand just outside the board outline. The base and steel edges sit between them, and the core drops over them through holes in ${C.corner?"the outside corners of its nose and tail spacer pieces":"ears on the core"}.`,
    `Short edge pins round the outline keep the base and edges from sliding. There are no walls.`,`A plain thin top sheet, the same outline as the plate, goes on top of the layup. Nothing ties it down: the pins locate it and the ${press?"press":"bag"} holds it.`,``,
-   `PARTS`,`1. Plate            ${Math.round(C.L)} x ${C.W} x ${r1(P.casB)} mm, about ${r1(C.kg)} kg. Aluminium 6061-T6 sheet is suggested.`,
+   `PARTS`,`1. Plate            ${Math.round(C.L)} x ${C.W} x ${r1(plateT(P))} mm, about ${r1(C.kg)} kg. Aluminium 6061-T6 sheet; a softer grade would stay bent.`,
    `2. Locating pins    4 off, diameter ${C.pd} mm, standing ${r1(C.pinH)} mm above the plate`,
    `3. Edge pins        ${C.studs.length} off, diameter ${C.sd} mm, standing ${r1(C.studH)} mm above the plate`,
    `All pins must finish flush on the underside so the plate sits flat on the mould: press-fit dowel pins, or countersunk screws from below cut to height.`,
@@ -1460,10 +1459,10 @@ function cassetteSpec(g,C){
    `A slot ${r1(C.nw)} mm wide and ${C.ed} mm deep in each end${C.yE?`, ${r1(Math.abs(C.yE))} mm off the centreline so it sits over a long rib of the mould (the plate only goes on one way round),`:" on the centreline"} fixes it sideways and lets the ends slide.`,
    `Each peg stands in a notch in a mould rib and comes up through the skin, level with the top of the plate.`,
    `Peg centres on the flat plate (x, y): ${C.pegs.map(q=>`(${Math.round(q[0])}, ${r1(q[1])})`).join("  ")}. The mould notes give the same pegs as positions on the mould skin.`,
-   `With the cassette in, the stack is ${r1(P.casB+P.casTop)} mm thicker (plate and top sheet). ${press?"The top mould simply closes that much less.":"The bag takes that up."}`,``,
+   `With the cassette in, the stack is ${r1(plateT(P)+P.casTop)} mm thicker (plate and top sheet). ${press?"The top mould simply closes that much less.":"The bag takes that up."}`,``,
    `TOP SHEET`,`The top sheet rests on the topsheet of the board, with its clearance holes over the four tall pins.`,``,
    `ASSUMPTIONS (none of these sizes has been tested or checked by a builder)`,
-   `- The plate is thin enough to bend to the mould and spring back. At ${r1(P.casB)} mm it returns flat from any curve of ${C.rMin} mm radius or more (half of yield for 6061-T6). This board's tightest kick is ${Math.round(C.kickR)} mm${C.kickR<C.rMin?": TOO TIGHT, the plate would take a permanent bend":""}.`,
+   `- The plate is thin enough to bend to the mould and spring back. The thickness is picked from 3, 2.5 and 2 mm: the thickest that returns flat from this board's tightest kick, ${Math.round(C.kickR)} mm. At ${r1(plateT(P))} mm it returns flat from any curve of ${C.rMin} mm radius or more (surface stress at the 240 MPa minimum yield of 6061-T6)${C.kickR<C.rMin?". This kick is tighter than that, so the plate may keep a slight curve":""}.`,
    `- Roughly ${C.bendBar.toFixed(2)} bar is enough to pull the plate into the tightest kick (plate treated as a cantilever over the tip). A vacuum bag gives up to about 0.9 bar.`,
    `- Pin diameters and heights, the ${r1(C.clr)} mm pin clearance, the ${C.earM} mm of ear around each locating pin, the edge pin spacing and the notch, slot and ${C.pegD} mm peg sizes are starting points.`,
    `- The ${r1(P.casTop)} mm top sheet is untried.`,
