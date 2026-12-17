@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.78</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.79</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -609,7 +609,7 @@ function drawOrder(C){
   return s;
 }
 /* ───────── Drawing ───────── */
-const $=id=>document.getElementById(id), f1=n=>(Math.round(n*10)/10).toString(), ZC=10, XS=2.5, ZS=14;
+const $=id=>document.getElementById(id), f1=n=>(Math.round(n*10)/10).toString(), ZC=1, XS=2.5, ZS=14;
 const path=pts=>pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(2)+" "+q[1].toFixed(2)).join("");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ZX=1;                                                              // the side profile is drawn at true scale
@@ -651,7 +651,6 @@ function drawDesign(C){
 function drawCore(C){
   const{g,h,x0,x1,vx,vw,profY,H}=C,pt=parts(P,g),cp=coreProfile(P,g),board=path(g.outline)+"Z";let s=woodDefs();
   const swc=P.sidewall==="Urethane"?(URE[P.swCol]||URE.Orange):"#17181b";
-  for(const c of[-h,h,g.fc,g.rc])s+=`<line x1="${c}" y1="${-C.maxHW-30}" x2="${c}" y2="${profY+20}" stroke="#5a5f67" stroke-dasharray="3 6" ${NS}/>`;   // lines the plan up with the thickness profile, as on the Design page
   if(P.blank){                                                         // rectangular blank with the routed sidewall channel
     const bl=blankOf(P),bw=bl.W/2,bx=(x0+x1)/2-bl.L/2+P.coreShift;      // the blank as bought, centred on the board
     s+=`<rect x="${bx}" y="${-bw}" width="${bl.L}" height="${bl.W}" fill="url(#wood)" stroke="var(--wood-edge)" ${NS}/>`;
@@ -668,13 +667,10 @@ function drawCore(C){
     if(P.hard)s+=`<clipPath id="wclip"><path d="${path(pt.wood)}Z"/></clipPath><g clip-path="url(#wclip)"><rect x="${x0}" y="10" width="${x1-x0}" height="20" fill="url(#hard)"/><rect x="${x0}" y="-30" width="${x1-x0}" height="20" fill="url(#hard)"/></g>`;   // hardwood stringers run under both insert rows
   }
   s+=`<line x1="${x0}" y1="0" x2="${x1}" y2="0" stroke="var(--wood-edge)" stroke-dasharray="14 10" ${NS}/>`+holesSvg(g,"#6b5230");
-  for(const c of[g.fc,g.rc])s+=`<line x1="${c}" y1="-46" x2="${c}" y2="46" stroke="#6b5230" ${NS}/>`;
   /* thickness profile */
   const zc=v=>profY-v*ZC,pr=[];for(let i=0;i<=200;i++){const x=x0+(x1-x0)*i/200;pr.push([x,zc(cp.t(x))]);}
   s+=`<path d="M${x0} ${profY}${path(pr).replace("M","L")}L${x1} ${profY}Z" fill="var(--wood)" stroke="var(--wood-edge)" stroke-width="1.5" ${NS}/>`;
-  for(const[a,b,v]of[[cp.FE,cp.FX,P.ctf],[cp.RE,cp.RX,P.ctr]])s+=`<rect x="${a}" y="${zc(v)}" width="${b-a}" height="${v*ZC}" fill="var(--accent)" fill-opacity=".3"/>`;   // the flat under each foot
-  s+=`<text x="${x1}" y="${profY+48}" text-anchor="end" font-size="18">thickness ×${ZC}</text>`;
-  for(const[x,l]of[[cp.FE,"entry"],[cp.FX,"exit"],[cp.RE,"entry"],[cp.RX,"exit"]])s+=`<line x1="${x}" y1="${zc(cp.t(x))}" x2="${x}" y2="${profY+26}" stroke="var(--accent)" ${NS}/><text x="${x}" y="${profY+48}" text-anchor="middle" font-size="18">${l}</text>`;
+  for(const[x,l]of[[cp.FE,"entry"],[cp.FX,"exit"],[cp.RE,"entry"],[cp.RX,"exit"]])s+=`<line x1="${x}" y1="${profY+6}" x2="${x}" y2="${profY+26}" stroke="var(--accent)" ${NS}/><text x="${x}" y="${profY+48}" text-anchor="middle" font-size="18">${l}</text>`;
   const lab=(x,v)=>`<text x="${x}" y="${zc(v)-14}" text-anchor="middle" font-size="22">${f1(v)}</text>`;
   s+=lab(-h,P.ctn)+lab(g.fc,P.ctf)+lab(cp.mid,P.ctc)+lab(g.rc,P.ctr)+lab(h,P.ctt);
   s+=``;
