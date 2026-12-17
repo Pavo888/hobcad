@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.75</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.76</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1105,7 +1105,7 @@ function b3ensure(host){
   try{B3.r=new T3.WebGLRenderer({canvas:cv,antialias:true});}catch(e){B3.dead=true;return false;}
   host.appendChild(cv);B3.cv=cv;B3.cam=new T3.PerspectiveCamera(26,1,200,12000);
   const ui=document.createElement("div");ui.id="b3ui";ui.style.cssText="position:absolute;inset:0;z-index:2;pointer-events:none";
-  ui.innerHTML=`<div id="b3cap" style="position:absolute;left:14px;top:12px;font:500 13px var(--sans);color:var(--fg)"></div><div style="position:absolute;right:8px;top:8px;display:flex;gap:4px;pointer-events:auto"><button id="b3vid" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save video</button><button id="b3save" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save image</button></div><div style="position:absolute;right:12px;bottom:10px;font:12px var(--mono);color:var(--muted)">drag to spin</div>`;
+  ui.innerHTML=`<div id="b3cap" style="position:absolute;left:14px;top:12px;font:500 13px var(--sans);color:var(--fg)"></div><div style="position:absolute;right:8px;top:8px;display:flex;gap:4px;pointer-events:auto"><button id="b3vid" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save video</button><button id="b3save" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save images</button></div><div style="position:absolute;right:12px;bottom:10px;font:12px var(--mono);color:var(--muted)">drag to spin</div>`;
   host.appendChild(ui);B3.ui=ui;ui.querySelector("#b3save").addEventListener("click",b3save);ui.querySelector("#b3vid").addEventListener("click",b3video);if(!b3vidType())ui.querySelector("#b3vid").hidden=true;
   cv.addEventListener("pointerdown",e=>{B3.drag={x:e.clientX,y:e.clientY,t:performance.now()};B3.vel=0;try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor="grabbing";});
   cv.addEventListener("pointermove",e=>{const d=B3.drag;if(!d)return;const now=performance.now(),dx=e.clientX-d.x,dt=Math.max(8,now-d.t)/1000;
@@ -1170,11 +1170,15 @@ function b3tick(now){
   if(!B3.drag){B3.vel+=(B3SPIN*(B3.vel<-.05?-1:1)-B3.vel)*Math.min(1,dt*1.6);B3.yaw+=B3.vel*dt;}                // after a push it eases back to the slow turn, in the direction it was pushed
   b3render();B3.raf=requestAnimationFrame(b3tick);
 }
-function b3save(){
-  if(!B3.scene)return;const W=1600,H=2000;
-  try{B3.r.setPixelRatio(1);B3.r.setSize(W,H,false);b3render(W,H);const bin=atob(B3.cv.toDataURL("image/png").split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    b3render();save(fileStem()+"-board.png",u);}
-  catch(e){b3render();$("note").textContent="Couldn’t save the picture in this browser.";}
+function b3save(){                                                      // three still pictures, 3000 px tall, drawn off screen: top, base and a three-quarter view, in one zip
+  if(!B3.scene)return;const keep=[B3.yaw,B3.tilt,B3.zoom],F=[];
+  try{B3.r.setPixelRatio(1);
+    for(const[name,yaw,tilt,W,H]of[["top",0,0,1100,3000],["base",Math.PI,0,1100,3000],["three-quarter",.62,.1,2400,3000]]){
+      B3.yaw=yaw;B3.tilt=tilt;B3.zoom=1;B3.r.setSize(W,H,false);b3render(W,H);
+      const bin=atob(B3.cv.toDataURL("image/png").split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      if(u.length<2000)throw 0;F.push([fileStem()+"-"+name+".png",u]);}
+    [B3.yaw,B3.tilt,B3.zoom]=keep;b3render();save(fileStem()+"-board-pictures.zip",zip(F));}
+  catch(e){[B3.yaw,B3.tilt,B3.zoom]=keep;b3render();$("note").textContent="Couldn’t save the pictures in this browser.";}
 }
 /* Save video: one full turn at the catalogue speed, recorded by the browser itself from an upright 720 × 900 frame cut from the middle of the view. MP4 where the browser can record it, otherwise WebM. */
 function b3vidType(){if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return"";
