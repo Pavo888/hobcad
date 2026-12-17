@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.74</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.75</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -614,7 +614,8 @@ const path=pts=>pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(2)+" "+q[1].toFixed(2)).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ZX=1;                                                              // the side profile is drawn at true scale
 let frozen=null,view=null,view0=null,drag=null,pan=null,Z={k:1,x:0,y:0},GRID=1;
-try{GRID=localStorage.getItem("hobcad.grid")==="0"?0:1;}catch(e){}
+const GR={design:1,core:1,layup:0,graphics:0,export:0};                  // the grid and rulers start on only where you measure; each page remembers its own switch
+try{const o=localStorage.getItem("hobcad.grid");for(const k in GR){const v=localStorage.getItem("hobcad.grid."+k);if(v==="0"||v==="1")GR[k]=+v;else if(o==="0")GR[k]=0;}}catch(e){}
 const NS='vector-effect="non-scaling-stroke"';
 function holesSvg(g,col){let s="";for(const [x,y] of g.holes)s+=`<circle cx="${x}" cy="${y}" r="5.5" fill="none" stroke="${col}" stroke-width="1.4" ${NS}/><circle cx="${x}" cy="${y}" r="1.6" fill="${col}"/>`;return s;}
 
@@ -908,6 +909,7 @@ function drawSteps(C){                                                 // one pi
 const WSDRAW={design:drawDesign,core:drawCore,layup:drawLayup,graphics:drawGraphics,export:C=>C.M?drawMould(C):isHP(P)?drawOrder(C):C.KIT?(P.exView==="Kit"?drawKit(C):drawSteps(C)):P.exView==="Cassette"?drawCassette(C):drawExport(C)};
 
 function draw(){
+  GRID=GR[WS]?1:0;$("zgrid").classList.toggle("on",!!GRID);
   let held=fitLength(),hpSw=false;normBuild();
   for(const k of["ctn","ctf","ctc","ctr","ctt"])if(P[k]>7){P[k]=7;held=true;}                    // 7 mm is the thickest core the factory can do
   normType();
@@ -935,8 +937,10 @@ function draw(){
   let vh=KIT?(P.exView==="Kit"?KIT.h:Math.ceil(kitSteps(KIT.M).length/2)*STEPH+70):maxHW+below+tipUp-planTop;
   {const el=$("view"),ar=(el.clientWidth||1000)/(el.clientHeight||500);                 // grow the frame to fill the canvas
    if(vw/vh>ar){const nh=vw/ar;planTop-=(nh-vh)/2;vh=nh;}else{const nw=vh*ar;vx-=(nw-vw)/2;vw=nw;}}
-  if(CV){const el=$("view"),sc=(el.clientWidth||1000)/vw,up=-CA.W/2-planTop,need=64/sc;       // the plate stays below the Grid, zoom and Fit buttons
-   if(up<need){const k2=(vh+need-up)/vh;planTop-=need-up;vx-=vw*(k2-1)/2;vw*=k2;vh+=need-up;const sc2=(el.clientWidth||1000)/vw,d=64/sc2-need;if(d>0)planTop-=d/2;}}
+  if(CV){const el=$("view"),cw=el.clientWidth||1000,ar=cw/(el.clientHeight||500);       // the plate and notes stay clear of the ruler numbers on the left and of the Grid, zoom and Fit buttons
+   for(let i=0;i<3;i++){const sc=cw/vw,dl=62/sc-(CA.xs-vx),dt=64/sc-(-CA.W/2-planTop);
+    if(dl>0){vx-=dl;vw+=dl;vh=vw/ar;}
+    if(dt>0){planTop-=dt;vh+=dt;vw=vh*ar;}}}
   view0={vx,vw,planTop,vh};
   if(Z.k!==1){const zw=vw/Z.k,zh=vh/Z.k;vx+=(vw-zw)/2+Z.x;planTop+=(vh-zh)/2+Z.y;vw=zw;vh=zh;}
   if(frozen)({vx,vw,planTop,profY,vh}=frozen);                         // hold the frame still while a handle is dragged
@@ -1765,7 +1769,7 @@ function apply(id,x,y){
   svg.addEventListener("wheel",e=>{e.preventDefault();const q=at(e);zoomAt(e.deltaY<0?1.2:1/1.2,q.x,q.y);},{passive:false});
   svg.addEventListener("dblclick",()=>{Z={k:1,x:0,y:0};draw();});
   $("zin").addEventListener("click",()=>zoomAt(1.5,...mid()));$("zout").addEventListener("click",()=>zoomAt(1/1.5,...mid()));$("zfit").addEventListener("click",()=>{Z={k:1,x:0,y:0};draw();});
-  $("zgrid").classList.toggle("on",!!GRID);$("zgrid").addEventListener("click",()=>{GRID=GRID?0:1;$("zgrid").classList.toggle("on",!!GRID);try{localStorage.setItem("hobcad.grid",String(GRID));}catch(_){}draw();});
+  $("zgrid").addEventListener("click",()=>{GR[WS]=GR[WS]?0:1;try{localStorage.setItem("hobcad.grid."+WS,String(GR[WS]));}catch(_){}draw();});
   svg.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest("[data-h]");
     if(!t){if(Z.k!==1){pan={sx:e.clientX,sy:e.clientY,zx:Z.x,zy:Z.y,w:view.vw/svg.clientWidth,h:view.vh/svg.clientHeight};try{svg.setPointerCapture(e.pointerId);}catch(_){}}return;}
     e.preventDefault();try{svg.setPointerCapture(e.pointerId);}catch(_){}
