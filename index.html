@@ -110,7 +110,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.79</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.81</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -189,7 +189,7 @@ const DEF={
   stance:550,setback:0,follow:1,rows:4,space:40,mirror:1,rrows:4,rspace:40,
   nfull:55,nblunt:60,tfull:55,tblunt:60,camber:6,cset:0,crn:0,crt:0,tipr:380,tailr:430,name:"",
   /* core */ coreMat:"Poplar",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
-  ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:105,cfx:105,cre:105,crx:105,
+  ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:105,cfx:105,cre:105,crx:105,flatLock:1,
   /* layup */ baseMat:"IS 7500 sintered, clear (for printing)",baseT:1.2,baseFin:"Stone grind",edgeType:"Standard",edgeH:2,edgeW:2.2,glassB:"Biax 23 oz",glassT:"Biax 23 oz",edgeGlass:0,carbonOpt:"None",topType:"Matte",topT:1,secX:-275,
   /* graphics */ gSide:"Top",tS:100,tX:0,tY:0,tR:0,bS:100,bX:0,bY:0,bR:0,bleed:5,
   /* export */ build:"HØB Custom",fmt:"DXF",ex_out:1,ex_base:1,ex_core:1,ex_sw:1,ex_top:1,ex_cprof:1,ex_camber:1,ex_spec:1,ex_mould:1,ex_cas:1,qty:1,hasMould:0,sameTop:0,sameBase:0,
@@ -216,7 +216,7 @@ const SECTIONS={
     {chk:["blank","Show blank"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
     ["nsp","Nose spacer",30,300,5,"abs"],["tsp","Tail spacer",30,300,5,"abs"],{btn:["abstpl","Download glue-up template (PDF)",0,"abs"]},{txt:"Full-size template for gluing the ABS strips and the nose and tail spacer pieces to the core, with the four pin holes marked. One PDF with a full-length page and A4 tiles. Print at 100 %.",grp:"abs"}]},
   {t:"Core profile",items:[["ctn","Nose",2,7,.1],["cfe","Front entry",20,400,5],["ctf","Front stance",2,7,.1],["cfx","Front exit",20,400,5],["ctc","Centre",2,7,.1],
-    ["cre","Rear entry",20,400,5],["ctr","Rear stance",2,7,.1],["crx","Rear exit",20,400,5],["ctt","Tail",2,7,.1]]}],
+    ["cre","Rear entry",20,400,5],["ctr","Rear stance",2,7,.1],["crx","Rear exit",20,400,5],["ctt","Tail",2,7,.1],{chk:["flatLock","Flats centred on stance"]}]}],
  layup:[
   {t:"Base",items:[{sel:["baseMat","Material",Object.keys(BASES)]},["baseT","Thickness",.5,2,.1,"basecustom"]]},
   {t:"Edges",items:[{sel:["edgeType","Type",VALID.edgeType]},["edgeH","Height",.5,3,.1,"edgecustom"],["edgeW","Width",.5,3,.1,"edgecustom"]]},
@@ -627,7 +627,7 @@ function drawDesign(C){
   s+=`<path d="${board}" fill="var(--board)" stroke="var(--board-edge)" stroke-width="1.5" ${NS}/>`;
   s+=`<g clip-path="url(#bclip)"><rect x="${x0}" y="-220" width="${g.xa-x0}" height="440" fill="url(#shN)"/><rect x="${g.xb}" y="-220" width="${x1-g.xb}" height="440" fill="url(#shT)"/></g>`;    // tips shade off as they kick up
   s+=`<line x1="${x0}" y1="0" x2="${x1}" y2="0" stroke="#7d828a" stroke-dasharray="14 10" ${NS}/>`;
-  s+=`<line x1="${P.setback}" y1="-18" x2="${P.setback}" y2="18" stroke="#7d828a" ${NS}/>`;
+  s+=`<line x1="${P.setback}" y1="${-g.hw(P.setback)}" x2="${P.setback}" y2="${g.hw(P.setback)}" stroke="#7d828a" stroke-dasharray="14 10" ${NS}/>`;   // centre of the stance, edge to edge
   for(const c of[g.fc,g.rc])s+=`<line x1="${c}" y1="-46" x2="${c}" y2="46" stroke="#7d828a" ${NS}/>`;
   s+=holesSvg(g,"#565b63");
   const tick=(x,top,label,w)=>`<line x1="${x}" y1="${-top-10}" x2="${x}" y2="${-top-44}" stroke="var(--accent)" ${NS}/><text x="${x}" y="${-top-52}" text-anchor="middle" font-size="24">${label} ${Math.round(w)}</text>`;
@@ -651,6 +651,7 @@ function drawDesign(C){
 function drawCore(C){
   const{g,h,x0,x1,vx,vw,profY,H}=C,pt=parts(P,g),cp=coreProfile(P,g),board=path(g.outline)+"Z";let s=woodDefs();
   const swc=P.sidewall==="Urethane"?(URE[P.swCol]||URE.Orange):"#17181b";
+  for(const c of[g.fc,g.rc])s+=`<line x1="${c}" y1="0" x2="${c}" y2="${profY}" stroke="#4a4e55" stroke-dasharray="3 6" ${NS}/>`;   // each stance centre, down to its point on the profile, as on the Design page
   if(P.blank){                                                         // rectangular blank with the routed sidewall channel
     const bl=blankOf(P),bw=bl.W/2,bx=(x0+x1)/2-bl.L/2+P.coreShift;      // the blank as bought, centred on the board
     s+=`<rect x="${bx}" y="${-bw}" width="${bl.L}" height="${bl.W}" fill="url(#wood)" stroke="var(--wood-edge)" ${NS}/>`;
@@ -667,6 +668,7 @@ function drawCore(C){
     if(P.hard)s+=`<clipPath id="wclip"><path d="${path(pt.wood)}Z"/></clipPath><g clip-path="url(#wclip)"><rect x="${x0}" y="10" width="${x1-x0}" height="20" fill="url(#hard)"/><rect x="${x0}" y="-30" width="${x1-x0}" height="20" fill="url(#hard)"/></g>`;   // hardwood stringers run under both insert rows
   }
   s+=`<line x1="${x0}" y1="0" x2="${x1}" y2="0" stroke="var(--wood-edge)" stroke-dasharray="14 10" ${NS}/>`+holesSvg(g,"#6b5230");
+  for(const c of[g.fc,g.rc])s+=`<line x1="${c}" y1="-46" x2="${c}" y2="46" stroke="#7d828a" ${NS}/>`;
   /* thickness profile */
   const zc=v=>profY-v*ZC,pr=[];for(let i=0;i<=200;i++){const x=x0+(x1-x0)*i/200;pr.push([x,zc(cp.t(x))]);}
   s+=`<path d="M${x0} ${profY}${path(pr).replace("M","L")}L${x1} ${profY}Z" fill="var(--wood)" stroke="var(--wood-edge)" stroke-width="1.5" ${NS}/>`;
@@ -908,10 +910,15 @@ function drawSteps(C){                                                 // one pi
 }
 const WSDRAW={design:drawDesign,core:drawCore,layup:drawLayup,graphics:drawGraphics,export:C=>C.M?drawMould(C):isHP(P)?drawOrder(C):C.KIT?(P.exView==="Kit"?drawKit(C):drawSteps(C)):P.exView==="Cassette"?drawCassette(C):drawExport(C)};
 
+function loadDesign(...a){for(const k in FLAT0)FLAT0[k]=NaN;return loadDesign0(...a);}
+const FLAT0={cfe:NaN,cfx:NaN,cre:NaN,crx:NaN};
 function draw(){
   GRID=GR[WS]?1:0;$("zgrid").classList.toggle("on",!!GRID);
   let held=fitLength(),hpSw=false;normBuild();
   for(const k of["ctn","ctf","ctc","ctr","ctt"])if(P[k]>7){P[k]=7;held=true;}                    // 7 mm is the thickest core the factory can do
+  if(P.flatLock)for(const[a,b]of[["cfe","cfx"],["cre","crx"]]){                 // locked: the flat under each foot reaches the same distance either side of the stance centre. Move one end and the other follows; a board that comes in uneven keeps its flat length
+    if(P[a]!==P[b]){const da=P[a]!==FLAT0[a],db=P[b]!==FLAT0[b],v=da&&!db?P[a]:db&&!da?P[b]:Math.min(400,Math.max(20,Math.round((P[a]+P[b])/10)*5));P[a]=P[b]=v;held=true;}}
+  for(const k in FLAT0)FLAT0[k]=P[k];
   normType();
   if(P.topType==="Gloss")P.topType="Semi-gloss";                         // the factory finish is semi-gloss; boards saved as Gloss open as that
   for(const k in VALID)if(!VALID[k].includes(P[k]))P[k]=DEF[k];
@@ -1702,7 +1709,7 @@ function fillShapes(){
   const names=Object.keys(savedBoards()).sort();
   if(names.length){const g2=document.createElement("optgroup");g2.label="My boards";names.forEach(n=>add(g2,"mine:"+n,n));sel.appendChild(g2);}
 }
-function loadDesign(src,name){P={...DEF};for(const k in DEF)if(src&&typeof src[k]===typeof DEF[k])P[k]=src[k];normType();normBuild();P.name=name;$("bname").value=name;Z={k:1,x:0,y:0};buildPalette();draw();}
+function loadDesign0(src,name){P={...DEF};for(const k in DEF)if(src&&typeof src[k]===typeof DEF[k])P[k]=src[k];normType();normBuild();P.name=name;$("bname").value=name;Z={k:1,x:0,y:0};buildPalette();draw();}
 async function loadArt(name){                                            // a saved board brings its own artwork back, or none
   let a=null;try{a=await artGet("board:"+name);}catch(e){}
   ART.Top=a&&a.Top||null;ART.Base=artIn(a&&a.Base);artKeep();buildPalette();draw();}
