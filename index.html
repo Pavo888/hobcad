@@ -66,6 +66,13 @@ summary::-webkit-details-marker{display:none}
 .row input[type=number]{background:transparent;border-color:transparent;-moz-appearance:textfield;appearance:textfield}
 .row input[type=number]:hover,.row input[type=number]:focus{border-color:var(--line);background:var(--bg)}
 .row input[type=number]::-webkit-outer-spin-button,.row input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.row.stp{grid-template-columns:92px 62px 11px minmax(0,1fr) 11px;column-gap:4px}
+.row.stp input[type=range]{grid-column:4;grid-row:1}
+.nud{grid-row:1;width:11px;height:16px;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.nud.dn{grid-column:3}.nud.up{grid-column:5}
+.nud::before{content:"";border-block:4px solid transparent}
+.nud.dn::before{border-right:5px solid #6b6f76}.nud.up::before{border-left:5px solid #6b6f76}
+.nud.dn:hover::before{border-right-color:var(--accent)}.nud.up:hover::before{border-left-color:var(--accent)}
 /* compact: fit the whole palette on one screen */
 .palette{gap:3px}
 summary{padding:5px 10px}
@@ -84,6 +91,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 @media (max-width:900px){
   .work{grid-template-columns:226px minmax(0,1fr);gap:8px}
   .row{grid-template-columns:80px 50px minmax(0,1fr);gap:5px}
+  .row.stp{grid-template-columns:80px 50px 11px minmax(0,1fr) 11px;column-gap:3px}
   .row label{font-size:11.5px}
   .rows{padding:0 8px 5px}
 }
@@ -110,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.81</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.83</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -196,9 +204,9 @@ const DEF={
   /* cassette */ casB:3,casM:40,casS:25,casPin:6,casPos:50,casStud:175,casClr:.3,casTop:1,
   /* mould */ exView:"Kit",moType:"Vacuum bag",moT:18,moSheet:"2440 × 1220",moN:8,moS:200,moH:80,moM:60,moSkin:5,moClr:.15,moBit:6,moP:.9,psdDpi:150};
 const PRESETS={
-  hob:{...DEF},
-  twin:{...DEF,nl:182,rl:1200,tl:182,nw:296,tw:296,type:"radial",r:8000,stance:540,tipr:360,tailr:400},
-  pow:{...DEF,nl:266,rl:1130,tl:197,nw:312,tw:292,type:"progressive",rn:7000,rc:8200,rt:9500,stance:540,setback:40,nfull:65,nblunt:50,camber:2,tipr:580,tailr:550}
+  t160:{...DEF,nl:180,rl:1250,tl:180,nw:300,tw:300,type:"radial",r:9800,bias:0,stance:560,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:50,crt:50,tipr:520,tailr:520,coreMat:"Poplar"},
+  t155:{...DEF,nl:180,rl:1200,tl:180,nw:296,tw:296,type:"radial",r:8200,bias:0,stance:540,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:40,crt:40,tipr:510,tailr:510,coreMat:"Poplar"},
+  pow:{...DEF,nl:230,rl:1200,tl:166,nw:312,tw:292,type:"progressive",rn:7000,rc:8200,rt:9500,bias:-69,stance:540,setback:40,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:6,cset:0,crn:70,crt:45,tipr:640,tailr:350,coreMat:"Birch / Paulownia / Poplar",ctt:2.2}
 };
 /* A palette item is a slider row [key,label,min,max,step,group], or {sel}, {chk}, {btn}, {txt}. */
 const SECTIONS={
@@ -263,7 +271,7 @@ function fitLength(k){                                                  // trims
     for(const key of[k,"rl","nl","tl"]){if(!lo[key])continue;const cut=Math.min(P[key]-lo[key],key==="rl"?Math.ceil(over/5)*5:Math.ceil(over));if(cut>0){P[key]-=cut;break;}}}
   return true;
 }
-let P={...DEF},WS="design",SAVEDC=null;const SAVESKIP=["gSide","exView","fmt","secX","blank","psdDpi","moType","name"];
+let P={...PRESETS.t160},WS="design",SAVEDC=null;const SAVESKIP=["gSide","exView","fmt","secX","blank","psdDpi","moType","name"];
 function normType(){                                                    // the blended five-point sidecut is gone: a board saved with it opens as a radial sidecut with the same waist width, in the same place
   if(P.type==="spline"){const g0=geometry(P);P.r=Math.min(30000,Math.max(4000,Math.round(g0.effR/100)*100))||DEF.r;
     P.bias=Math.min(200,Math.max(-200,Math.round((P.bias-(P.follow?P.setback:0))/5)*5));P.type="radial";}
@@ -1236,10 +1244,14 @@ function buildPalette(){
   const pal=$("palette");pal.innerHTML="";
   const slider=([k,label,min,max,step,grp])=>{
     const r=document.createElement("div");r.className="row";if(grp)r.dataset.grp=grp;
-    r.innerHTML=`<label for="n_${k}">${label}</label><input type="number" id="n_${k}" min="${min}" max="${max}" step="${step}"><input type="range" id="r_${k}" min="${min}" max="${max}" step="${step}" aria-label="${label}">`;
-    const n=r.children[1],g=r.children[2];n.value=g.value=P[k];
+    r.innerHTML=`<label for="n_${k}">${label}</label><input type="number" id="n_${k}" min="${min}" max="${max}" step="${step}"><input type="range" id="r_${k}" min="${min}" max="${max}" step="${step}" aria-label="${label}">`+(WS==="design"?`<button type="button" class="nud dn" tabindex="-1" aria-label="${label} down"></button><button type="button" class="nud up" tabindex="-1" aria-label="${label} up"></button>`:"");
+    const n=r.children[1],g=r.children[2];n.value=g.value=P[k];if(WS==="design")r.classList.add("stp");
     const set=v=>{v=Math.min(max,Math.max(min,Number(v)));if(!isFinite(v))return;P[k]=v;if(fitLength(k))sync();n.value=g.value=P[k];draw();};
     g.addEventListener("input",()=>set(g.value));n.addEventListener("change",()=>set(n.value));
+    r.querySelectorAll(".nud").forEach(b=>{const d=b.classList.contains("up")?1:-1,go=()=>set(Math.round((P[k]+d*step)/step)*step);let t=0,iv=0;const stop=()=>{clearTimeout(t);clearInterval(iv);t=iv=0;};   // one step a click, runs on if held
+      b.addEventListener("pointerdown",e=>{if(e.button)return;e.preventDefault();stop();go();t=setTimeout(()=>{iv=setInterval(go,70);},400);});
+      for(const ev of["pointerup","pointerleave","pointercancel","blur"])b.addEventListener(ev,stop);
+      b.addEventListener("click",e=>{if(!e.detail)go();});});
     return r;
   };
   SECTIONS[WS].forEach((sec,i)=>{
@@ -1699,7 +1711,7 @@ $("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[
   rd.readAsDataURL(f);});
 
 /* ───────── Stock shapes and saved boards (saved in this browser) ───────── */
-const STOCK=[["hob","HØB 161"],["twin","Twin 155"],["pow","Powder 158"]];
+const STOCK=[["t160","160 Twin"],["t155","155 Twin"],["pow","158 Powder"]];
 function savedBoards(){try{const o=JSON.parse(localStorage.getItem("hobcad.saved")||"{}");return o&&typeof o==="object"?o:{};}catch(e){return{};}}
 function fillShapes(){
   const sel=$("preset");sel.textContent="";
