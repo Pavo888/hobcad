@@ -5,10 +5,10 @@
 <style>
 /* Layout: a drawing board. Stats strip on top, the board drawing pinned in view, the parameter palette scrolling beside it. */
 :root{
-  color-scheme:dark;
-  --bg:#0f1011; --panel:#17181a; --raise:#1e2023; --line:#2b2d31; --grid:#1c1e21; --grid-strong:#292c30;
-  --fg:#e6e3de; --muted:#918d86; --accent:#d96a26; --accent-ink:#1a0d05;
-  --board:#b4b8bf; --board-edge:#e9ebee; --warn:#e8b23a;
+  color-scheme:light;
+  --bg:#d9d8d8; --panel:#e6e5e5; --raise:#f2f2f2; --line:#b9b8b8; --grid:#d6d5d5; --grid-strong:#c4c3c3;
+  --fg:#121212; --muted:#595959; --accent:#3b7a59; --accent-ink:#121212; --brand:#78a78c;
+  --board:#b4b8bf; --board-edge:#1d1e20; --warn:#9a4f00;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
@@ -17,7 +17,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--san
 .app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:6px 10px;height:100%;display:flex;flex-direction:column;gap:8px}
 .top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .brand{font-weight:600;font-size:17px;letter-spacing:.06em;padding:8px 0}
-.brand span{color:var(--accent)}
+.brand span{color:var(--brand)}
 .brand .build{font:400 10px var(--mono);color:var(--muted);margin-left:8px;letter-spacing:0}
 .tabs{display:flex;gap:2px;flex-wrap:wrap}
 .tab{font:500 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:11px 16px;border-bottom:2px solid transparent}
@@ -34,7 +34,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--san
 .bar .sp{flex:1}
 button,select{font:500 12.5px var(--sans);color:var(--fg);background:var(--raise);border:1px solid var(--line);border-radius:3px;padding:7px 11px;cursor:pointer}
 button:hover{border-color:var(--muted)}
-button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.go{background:var(--brand);color:var(--accent-ink);border-color:var(--brand);font-weight:600}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .note{font-size:12.5px;color:var(--muted)}
 .note:empty{display:none}
@@ -57,8 +57,8 @@ summary::-webkit-details-marker{display:none}
 .row label{font-size:12.5px;color:var(--muted)}
 .row input[type=number]{width:100%;font:400 12.5px var(--mono);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:4px 4px;text-align:right;font-size:12px}
 .row input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;background:transparent;cursor:pointer}
-.row input[type=range]::-webkit-slider-runnable-track{height:1px;background:#4a4d52}
-.row input[type=range]::-moz-range-track{height:1px;background:#4a4d52}
+.row input[type=range]::-webkit-slider-runnable-track{height:1px;background:#8f8e8e}
+.row input[type=range]::-moz-range-track{height:1px;background:#8f8e8e}
 .row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:13px;margin-top:-6px;border:0;border-radius:1px;background:var(--fg)}
 .row input[type=range]::-moz-range-thumb{width:3px;height:13px;border:0;border-radius:1px;background:var(--fg)}
 .row input[type=range]:hover::-webkit-slider-thumb,.row input[type=range]:active::-webkit-slider-thumb{background:var(--accent)}
@@ -106,7 +106,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 }
 @media (prefers-reduced-motion:reduce){summary::before,.h{transition:none}}
 /* workspaces */
-:root{--wood:#c9a46c;--wood-edge:#8d6c3e;--steel:#a3a9b1}
+:root{--wood:#c9a46c;--wood-edge:#8d6c3e;--steel:#6c727a}
 .tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;cursor:pointer}
 .tab:hover{color:var(--fg);border-color:transparent}
 .tab.on,.tab.on:hover{color:var(--accent);border-bottom-color:var(--accent)}
@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.90</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.91</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -588,7 +588,7 @@ function cassetteLines(C){return[
   `Plate, pin, ear, notch and peg sizes are working assumptions, not tested`];}
 function drawCassette(C0){
   const{g,C}=C0,{xs,xe,L,W,k}=C,half=W/2,ure=P.sidewall==="ABS"?"#3a3d42":URE[P.swCol]||URE.Orange;let s=woodDefs();
-  s+=`<path d="${path(C.plate)}Z" fill="#7f8792" fill-opacity=".5" stroke="#b9bec6" stroke-width="1.2" ${NS}/>`;
+  s+=`<path d="${path(C.plate)}Z" fill="#7f8792" fill-opacity=".5" stroke="#6c727a" stroke-width="1.2" ${NS}/>`;
   for(const q of C.pins)s+=`<path d="${path(q.ear)}Z" fill="${ure}" stroke="var(--board-edge)" ${NS}/>`;
   s+=`<path d="${path(g.outline)}Z" fill="#2b2e33" fill-opacity=".85" stroke="var(--board-edge)" stroke-width="1.2" ${NS}/>`+holesSvg(g,"#565b63");
   for(const q of C.pins)s+=q.slot?`<path d="${path(slotPts(q.x,q.y,C.pd/2,C.slot))}Z" fill="#e8eaee" stroke="#111" ${NS}/>`:`<circle cx="${q.x}" cy="${q.y}" r="${C.pd/2}" fill="#e8eaee" stroke="#111" ${NS}/>`;
@@ -597,7 +597,7 @@ function drawCassette(C0){
   s+=`<line x1="${C.xm}" y1="${-half}" x2="${C.xm}" y2="${half}" stroke="#7d828a" stroke-dasharray="10 8" ${NS}/><line x1="${xs}" y1="0" x2="${xe}" y2="0" stroke="#7d828a" stroke-dasharray="14 10" ${NS}/>`;
   for(const c of[g.fc,g.rc])s+=`<line x1="${c}" y1="-46" x2="${c}" y2="46" stroke="#7d828a" ${NS}/>`;
   s+=`<text x="${xs}" y="${-half-14}" font-size="22">cassette plate ${Math.round(L)} × ${W} mm, from above</text>`;
-  s+=`<text x="${xs}" y="${half+28}" font-size="18">${C.corner?"dark rectangles: the square nose and tail spacer pieces, a locating pin in each outside corner.":"coloured tabs: urethane core ears on the locating pins."} small dots: edge pins. orange rings: pegs on the mould.</text>`;
+  s+=`<text x="${xs}" y="${half+28}" font-size="18">${C.corner?"dark rectangles: the square nose and tail spacer pieces, a locating pin in each outside corner.":"coloured tabs: urethane core ears on the locating pins."} small dots: edge pins. green rings: pegs on the mould.</text>`;
   s+=`<text x="${xs+34}" y="${half-12}" font-size="18">nose</text><text x="${xe-34}" y="${half-12}" text-anchor="end" font-size="18">tail</text>`;
   /* cross-section at the nose-side pins: true width, thickness ×k */
   const q=C.pins[0],x=q.x,hf=halfAt(g,x),cx=xs+half,Y=C.Y1,cp=coreProfile(P,g),gB=(GLASS[P.glassB]||GLASS.Custom).t+(P.edgeGlass?.2:0),gT=(GLASS[P.glassT]||GLASS.Custom).t;
@@ -610,8 +610,8 @@ function drawCassette(C0){
   s+=bar(-half,half,plateT(P)+C.stackAt(x),P.casTop,"#b9bec6",`stroke="#111" ${NS}`);
   s+=`<text x="${xs}" y="${Y+30}" font-size="18">section at the ${C.corner?"nose":"nose-side"} pins,</text><text x="${xs}" y="${Y+52}" font-size="18">true width, thickness ×${k}</text>`;
   const tx=xs+W+90,ty=Y-half/2;                                          // the top sheet, half size, standing on the same line as the section
-  s+=`<g transform="translate(${tx-xs/2} ${ty}) scale(.5)"><path d="${path(C.plate)}Z" fill="#b9bec6" fill-opacity=".35" stroke="#b9bec6" stroke-width="1.2" ${NS}/><path d="${path(g.outline)}Z" fill="none" stroke="#7d828a" stroke-dasharray="6 5" ${NS}/>`+C.pins.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="${C.clrD/2}" fill="#16181b" stroke="#111" ${NS}/><circle cx="${q.x}" cy="${q.y}" r="22" fill="none" stroke="var(--accent)" stroke-width="1.5" ${NS}/>`).join("")+`</g>`;
-  s+=`<text x="${tx}" y="${Y+30}" font-size="18">top sheet ${Math.round(L)} × ${W} × ${f1(P.casTop)} mm, half size. orange rings: Ø${C.clrD} mm clearance holes over the locating pins</text>`;
+  s+=`<g transform="translate(${tx-xs/2} ${ty}) scale(.5)"><path d="${path(C.plate)}Z" fill="#b9bec6" fill-opacity=".35" stroke="#6c727a" stroke-width="1.2" ${NS}/><path d="${path(g.outline)}Z" fill="none" stroke="#7d828a" stroke-dasharray="6 5" ${NS}/>`+C.pins.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="${C.clrD/2}" fill="#16181b" stroke="#111" ${NS}/><circle cx="${q.x}" cy="${q.y}" r="22" fill="none" stroke="var(--accent)" stroke-width="1.5" ${NS}/>`).join("")+`</g>`;
+  s+=`<text x="${tx}" y="${Y+30}" font-size="18">top sheet ${Math.round(L)} × ${W} × ${f1(P.casTop)} mm, half size. green rings: Ø${C.clrD} mm clearance holes over the locating pins</text>`;
   cassetteLines(C).forEach((t,i)=>s+=`<text x="${xs}" y="${C.Y3+i*30}" font-size="20"${i<3?' style="fill:var(--fg)"':""}>${esc(t)}</text>`);
   return s;
 }
@@ -737,12 +737,12 @@ function artBox(g,side){const k=side==="Top"?"t":"b",a=ART[side];if(!a)return nu
 function drawGraphics(C){
   const{g,x0,x1,maxHW,H}=C,pt=parts(P,g),b=artBox(g,P.gSide),cx=(P.tl-P.nl)/2,sh=sheetOf(g),shp=path(sheetPts(sh))+"Z";let s="";
   s+=`<defs><clipPath id="clipB"><path d="${shp}"/></clipPath></defs>`;
-  s+=`<path d="${shp}" fill="#202226" stroke="var(--muted)" ${NS}/>`;
+  s+=`<path d="${shp}" fill="#cbcaca" stroke="var(--muted)" ${NS}/>`;
   if(b)s+=`<g clip-path="url(#clipB)"><image data-art="${P.gSide}" x="${b.X-b.w/2}" y="${b.Y-b.hh/2}" width="${b.w}" height="${b.hh}" preserveAspectRatio="none" transform="rotate(${b.rot} ${b.X} ${b.Y})"/></g>`;
   else s+=`<text x="${cx}" y="8" text-anchor="middle" font-size="26">No artwork on the ${P.gSide.toLowerCase()} yet. Choose an image in the left column.</text>`;
-  s+=`<path d="${shp} ${path(g.outline)}Z" fill-rule="evenodd" fill="#0f1011" fill-opacity=".45"/><path d="${path(pt.top)}Z" fill="none" stroke="var(--fg)" stroke-dasharray="6 6" ${NS}/>`;     // what gets trimmed off is dimmed, not hidden
+  s+=`<path d="${shp} ${path(g.outline)}Z" fill-rule="evenodd" fill="#e6e5e5" fill-opacity=".6"/><path d="${path(pt.top)}Z" fill="none" stroke="var(--fg)" stroke-dasharray="6 6" ${NS}/>`;     // what gets trimmed off is dimmed, not hidden
   s+=`<path d="${path(g.outline)}Z" fill="none" stroke="var(--board-edge)" stroke-width="1.5" ${NS}/>`+(P.gSide==="Base"?"":holesSvg(g,"#8a8f97"));      // a base has no inserts
-  s+=punchPins(g,P.gSide).map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.5" ${NS}/><line x1="${x}" y1="${y+(y<0?-r:r)}" x2="${x}" y2="${y<0?sh.y:sh.y+sh.h}" stroke="#fff" stroke-width="1.5" ${NS}/>`).join("");
+  s+=punchPins(g,P.gSide).map(([x,y,r])=>[["#121212",3.5],["#fff",1.5]].map(([c,w])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${NS}/><line x1="${x}" y1="${y+(y<0?-r:r)}" x2="${x}" y2="${y<0?sh.y:sh.y+sh.h}" stroke="${c}" stroke-width="${w}" ${NS}/>`).join("")).join("");
   s+=cropMarks(sh).map(q=>`<path d="${path(q)}" fill="none" stroke="var(--fg)" ${NS}/>`).join("");
   s+=`<text x="${sh.x}" y="${sh.h/2+34}" font-size="22">${P.gSide.toLowerCase()} graphic on its ${Math.round(sh.w)} × ${sh.h} mm print sheet. Solid line: cut outline. Dashed: ${P.bleed} mm bleed guide.</text>`;
   if(b)s+=H("gm",b.X,b.Y);
@@ -764,7 +764,7 @@ function drawExport(C){                                                // each p
 }
 function drawMould(C){                                                 // plan of the rib grid, a long rib at true scale, cross ribs, the skin, the peg and tab details and the press load
   const{g,M}=C,{xs,xe,L,W}=M,K=M.KR,T=P.moT,half=W/2,Y1=M.Y1,n=M.ly.length;let s="";
-  s+=`<rect x="${xs}" y="${-half}" width="${L}" height="${W}" fill="#1b1d20" stroke="var(--muted)" stroke-dasharray="6 5" ${NS}/>`;
+  s+=`<rect x="${xs}" y="${-half}" width="${L}" height="${W}" fill="#d4d3d3" stroke="var(--muted)" stroke-dasharray="6 5" ${NS}/>`;
   for(const y of M.ly)s+=`<rect x="${xs}" y="${y-T/2}" width="${L}" height="${T}" fill="var(--wood)" fill-opacity=".8"/>`;
   for(const x of M.cx)s+=`<rect x="${x-T/2}" y="${-half}" width="${T}" height="${W}" fill="var(--wood-edge)" fill-opacity=".9"/>`;
   s+=`<path d="${path(M.RX(g.outline))}Z" fill="var(--board)" fill-opacity=".14" stroke="var(--board-edge)" stroke-width="1.2" ${NS}/>`;
@@ -772,8 +772,8 @@ function drawMould(C){                                                 // plan o
   M.ly.forEach((y,j)=>s+=`<text x="${xs-8}" y="${y+5}" text-anchor="end" font-size="14" style="fill:var(--fg)">L${j+1}</text>`);      // rib marks, the same as the labels engraved on the parts
   M.cx.forEach((x,i)=>s+=`<text x="${x}" y="${-half-7}" text-anchor="middle" font-size="14" style="fill:var(--fg)">C${i+1}</text>`);
   if(M.tabH)for(const j of[0,n-1])for(const x of M.tabX)s+=`<path d="${path(rectPts(x,M.ly[j],M.tabL,T))}Z" fill="var(--accent)"/>`;
-  if(K)s+=`<path d="${path(K.plate)}Z" fill="none" stroke="#b9bec6" stroke-dasharray="10 6" ${NS}/>`+K.pegs.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${K.pegD/2}" fill="var(--accent)" stroke="var(--bg)" ${NS}/>`).join("");
-  s+=`<text x="${xs}" y="${half+26}" font-size="18">L and C marks match the labels on the ribs (B- bottom mould${M.press?", T- top mould":""}).${M.tabH?" orange bars: skin tabs.":""}${K?` orange dots: the four ${K.pegD} mm cassette pegs. dashed: cassette plate.`:""}</text>`;
+  if(K)s+=`<path d="${path(K.plate)}Z" fill="none" stroke="#6c727a" stroke-dasharray="10 6" ${NS}/>`+K.pegs.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${K.pegD/2}" fill="var(--accent)" stroke="var(--bg)" ${NS}/>`).join("");
+  s+=`<text x="${xs}" y="${half+26}" font-size="18">L and C marks match the labels on the ribs (B- bottom mould${M.press?", T- top mould":""}).${M.tabH?" green bars: skin tabs.":""}${K?` green dots: the four ${K.pegD} mm cassette pegs. dashed: cassette plate.`:""}</text>`;
   s+=`<text x="${xs+8}" y="${half-10}" font-size="18">nose</text><text x="${xe-8}" y="${half-10}" text-anchor="end" font-size="18">tail</text>`;
   /* elevation at true scale: bottom mould, skin, cassette plate, board, top sheet and the top mould when pressing */
   const lb=M.ribs.find(r=>r.mould==="bottom"&&r.kind==="long"),lt=M.ribs.find(r=>r.mould==="top"&&r.kind==="long"),band=(f0,f1,a,b)=>{const u=[],d=[];for(let x=a;x<=b;x+=4){u.push([x,Y1-f1(x)]);d.push([x,Y1-f0(x)]);}return path([...u,...d.reverse()])+"Z";};
@@ -786,7 +786,7 @@ function drawMould(C){                                                 // plan o
   if(K)s+=`<path d="${band(zt,x=>zt(x)+M.tsh,Math.max(xs,K.xs),Math.min(xe,K.xe))}" fill="#d5d9df"/>`;
   if(lt){if(P.moSkin>0)s+=`<path d="${band(x=>zt(x)+M.tsh,x=>zt(x)+M.tsh+P.moSkin,xs,xe)}" fill="#6d5a45"/>`;
     s+=`<path d="${path(lt.pts.map(([x,y])=>[xs+x,Y1-M.topOff-y]))}Z" fill="var(--wood)" fill-opacity=".85" stroke="var(--wood-edge)" ${NS}/>`;}
-  s+=`<text x="${xs}" y="${Y1+34}" font-size="20">long rib${lt?"s, bottom and top mould":""} at true scale, board in orange${K?", cassette plate under it and top sheet over it in grey":""}</text>`;
+  s+=`<text x="${xs}" y="${Y1+34}" font-size="20">long rib${lt?"s, bottom and top mould":""} at true scale, board in green${K?", cassette plate under it and top sheet over it in grey":""}</text>`;
   /* cross ribs: the tallest and the middle one of each mould */
   const cr=M.ribs.filter(r=>r.kind==="cross"),bc=cr.filter(r=>r.mould==="bottom"),tc=cr.filter(r=>r.mould==="top");
   const show=[bc.reduce((a,b)=>b.h>a.h?b:a),bc[bc.length>>1]].concat(tc.length?[tc[tc.length>>1]]:[]).filter((r,i,a)=>a.indexOf(r)===i);
@@ -895,7 +895,7 @@ function drawKit(C){
   return s;
 }
 const STEPH=322;
-function drawSteps(C){                                                 // one picture per step, drawn from the real parts in a simple slanted view; the part added in each step is orange
+function drawSteps(C){                                                 // one picture per step, drawn from the real parts in a simple slanted view; the part added in each step is green
   const{M}=C.KIT,K=M.KR,g=C.g,S=kitSteps(M),W=M.W,sc=760/(M.L+.5*W),zx=1.2,pt=parts(P,g),keys=K?["cross","long","skin","plate","base","core","top","close"]:["cross","long","skin","board","close"];let s="";
   const wrap=(t,n)=>{const o=[];let l="";for(const w of t.split(" ")){if(l&&(l+" "+w).length>n){o.push(l);l=w;}else l=l?l+" "+w:w;}if(l)o.push(l);return o;};
   const OLD=`fill="#33373d" fill-opacity=".8" stroke="#8a9099"`,NEW=`fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1.6"`;
@@ -972,10 +972,10 @@ function draw(){
   let s="";
   if(GRID&&!KIT){                                                      // drafting grid: 100 mm lines, 10 mm lines once zoomed in, and rulers in millimetres
     const s0=($("view").clientWidth||900)/vw,step=s0>4?10:s0>1.1?50:100,fs=11/s0,yb=planTop+vh,xr=vx+vw;
-    if(s0*10>=7){for(let gx=Math.ceil(vx/10)*10;gx<xr;gx+=10)if(gx%100)s+=`<line x1="${gx}" y1="${planTop}" x2="${gx}" y2="${yb}" stroke="#1b1d20" ${NS}/>`;
-      for(let gy=Math.ceil(planTop/10)*10;gy<yb;gy+=10)if(gy%100)s+=`<line x1="${vx}" y1="${gy}" x2="${xr}" y2="${gy}" stroke="#1b1d20" ${NS}/>`;}
-    for(let gx=Math.ceil(vx/100)*100;gx<xr;gx+=100)s+=`<line x1="${gx}" y1="${planTop}" x2="${gx}" y2="${yb}" stroke="${gx===0?"#3d4148":"#25282c"}" ${NS}/>`;
-    for(let gy=Math.ceil(planTop/100)*100;gy<yb;gy+=100)s+=`<line x1="${vx}" y1="${gy}" x2="${xr}" y2="${gy}" stroke="${gy===0?"#3d4148":"#25282c"}" ${NS}/>`;
+    if(s0*10>=7){for(let gx=Math.ceil(vx/10)*10;gx<xr;gx+=10)if(gx%100)s+=`<line x1="${gx}" y1="${planTop}" x2="${gx}" y2="${yb}" stroke="#dcdbdb" ${NS}/>`;
+      for(let gy=Math.ceil(planTop/10)*10;gy<yb;gy+=10)if(gy%100)s+=`<line x1="${vx}" y1="${gy}" x2="${xr}" y2="${gy}" stroke="#dcdbdb" ${NS}/>`;}
+    for(let gx=Math.ceil(vx/100)*100;gx<xr;gx+=100)s+=`<line x1="${gx}" y1="${planTop}" x2="${gx}" y2="${yb}" stroke="${gx===0?"#a8a7a7":"#cdcccc"}" ${NS}/>`;
+    for(let gy=Math.ceil(planTop/100)*100;gy<yb;gy+=100)s+=`<line x1="${vx}" y1="${gy}" x2="${xr}" y2="${gy}" stroke="${gy===0?"#a8a7a7":"#cdcccc"}" ${NS}/>`;
     for(let gx=Math.ceil(vx/step)*step;gx<xr;gx+=step)s+=`<text x="${gx+3/s0}" y="${planTop+13/s0}" font-size="${fs}">${gx}</text>`;
     for(let gy=Math.ceil(planTop/step)*step;gy<yb;gy+=step)if(gy&&gy>planTop+20/s0)s+=`<text x="${vx+4/s0}" y="${gy-3/s0}" font-size="${fs}">${-gy}</text>`;
   }
@@ -1034,7 +1034,7 @@ function loadThree(){if(V3.ready)return V3.ready;
 function ensure3d(host){
   if(V3.cv)return;const T3=THREE;
   const cv=document.createElement("canvas");cv.id="v3d";cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;cursor:grab";host.appendChild(cv);
-  V3.cv=cv;V3.r=new T3.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});V3.r.setClearColor(0x17181a);
+  V3.cv=cv;V3.r=new T3.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});V3.r.setClearColor(0xe6e5e5);
   V3.cam=new T3.PerspectiveCamera(35,1,50,20000);
   const bar=document.createElement("div");bar.id="v3bar";bar.style.cssText="position:absolute;top:8px;left:8px;z-index:2;display:flex;gap:4px;flex-wrap:wrap";
   [["skin","Skin"],["cas","Cassette"],["board","Board"],["expl","Exploded"]].forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.dataset.k=k;b.style.cssText="padding:2px 9px;background:var(--panel);color:var(--muted)";
@@ -1080,7 +1080,7 @@ function build3d(M,g){
     for(const[x,y]of K.studs)cyl(x,y,M.surf(x),M.cas+K.studH,K.sd/2,matPn,casG);
     for(const q of M.pegs)cyl(q.x,q.y,M.ribTop(q.x)-M.pegNotch,M.pegLen,K.pegD/2,matPg,pegG);
     sheet(K.plate,x=>M.surf(x)+M.cas+M.thick(x),x=>M.surf(x)+M.cas+M.thick(x)+M.tsh,matA2,tshG,1);}
-  const grid=new T3.GridHelper(3600,36,0x3d4148,0x25282c);grid.position.y=-1;
+  const grid=new T3.GridHelper(3600,36,0xa8a7a7,0xcdcccc);grid.position.y=-1;
   sc.add(new T3.AmbientLight(0xffffff,.62));const d1=new T3.DirectionalLight(0xffffff,.8);d1.position.set(-.4,1,.7);sc.add(d1);const d2=new T3.DirectionalLight(0xffffff,.35);d2.position.set(.8,.4,-.6);sc.add(d2);
   sc.add(grid,bot,top,mid,casG,pegG,tshG);
   if(V3.scene)V3.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();});
@@ -1173,7 +1173,7 @@ function b3build(g,imgs){
   grp.position.set(-(g.X0+g.X1)/2,0,-(zmin+zmax)/2);
   const stand=new T3.Group();stand.rotation.z=-Math.PI/2;stand.add(grp);                               // nose up
   const spin=new T3.Group();spin.add(stand);
-  const sc=new T3.Scene(),bg=document.createElement("canvas");bg.width=bg.height=256;{const x=bg.getContext("2d"),gr=x.createRadialGradient(128,112,10,128,128,190);gr.addColorStop(0,"#34373c");gr.addColorStop(.6,"#1b1d20");gr.addColorStop(1,"#0d0e0f");x.fillStyle=gr;x.fillRect(0,0,256,256);}
+  const sc=new T3.Scene(),bg=document.createElement("canvas");bg.width=bg.height=256;{const x=bg.getContext("2d"),gr=x.createRadialGradient(128,112,10,128,128,190);gr.addColorStop(0,"#f6f6f6");gr.addColorStop(.6,"#dedddd");gr.addColorStop(1,"#bcbbbb");x.fillStyle=gr;x.fillRect(0,0,256,256);}
   sc.background=new T3.CanvasTexture(bg);
   sc.add(new T3.HemisphereLight(0xffffff,0x3a3c40,.55));
   for(const[p,i]of[[[-.5,.55,1],.5],[[.75,.15,.7],.3],[[.2,.6,-1],.5],[[-.8,-.1,-.6],.25]]){const d=new T3.DirectionalLight(0xffffff,i);d.position.set(...p);sc.add(d);}
@@ -1215,7 +1215,7 @@ function b3video(){
   mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());btn.textContent="Save video";btn.disabled=false;if(!keep)return;
     try{const u=new Uint8Array(await new Blob(chunks,{type}).arrayBuffer());if(!u.length)throw 0;await save(fileStem()+"-board."+(type.includes("mp4")?"mp4":"webm"),u);}catch(e){note.textContent="Couldn\u2019t make the video in this browser.";}};
   B3.rec={t0:performance.now(),T:2*Math.PI/.5*1000,y0:B3.yaw,
-    grab(f){const cv=B3.cv,sh=cv.height,full=sh*W/H,sw=Math.min(cv.width,full),dw=W*sw/full;x.fillStyle="#141517";x.fillRect(0,0,W,H);x.drawImage(cv,(cv.width-sw)/2,0,sw,sh,(W-dw)/2,0,dw,H);btn.textContent="Recording "+Math.round(f*100)+" %";},
+    grab(f){const cv=B3.cv,sh=cv.height,full=sh*W/H,sw=Math.min(cv.width,full),dw=W*sw/full;x.fillStyle="#dedddd";x.fillRect(0,0,W,H);x.drawImage(cv,(cv.width-sw)/2,0,sw,sh,(W-dw)/2,0,dw,H);btn.textContent="Recording "+Math.round(f*100)+" %";},
     stop(ok){if(done)return;done=true;keep=ok;B3.rec=null;B3.vel=B3SPIN;try{mr.stop();}catch(e){btn.textContent="Save video";btn.disabled=false;}}};
   btn.disabled=true;note.textContent="Recording one full turn, about 13 seconds. Stay on this page until it finishes.";
   try{mr.start();}catch(e){B3.rec=null;btn.disabled=false;note.textContent="This browser can\u2019t record the video.";return;}
