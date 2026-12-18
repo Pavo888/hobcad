@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.11</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.12</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -170,7 +170,7 @@ function woodDefs(){const w=blankOf(P),K=10,cols=w.sym?Array.from({length:2*K+1}
 const GLASS={"Biax 620 g (18 oz)":{t:.6,E:12,G:4},"Biax 660 g (19.5 oz)":{t:.63,E:12,G:4},"Biax 780 g (23 oz)":{t:.75,E:12,G:4},"Triax 620 g (18 oz)":{t:.6,E:13.5,G:8},"Triax 660 g (19.5 oz)":{t:.63,E:13.5,G:8},"Triax 780 g (23 oz)":{t:.75,E:13.5,G:8},Custom:{t:.6,E:14,G:5}};   // three weights in each weave. G is the in-plane shear stiffness that resists twist: triax has diagonal fibres, biax has none
 const GLASSOLD={"Biax 23 oz":"Biax 780 g (23 oz)","Triax 23 oz":"Triax 780 g (23 oz)","Triax 25 oz":"Triax 780 g (23 oz)","Triax 25 oz (750 g)":"Triax 780 g (23 oz)","Flax biax 350 g + UD carbon":"Triax 780 g (23 oz)","Carbon biax 300 g + UD flax":"Triax 780 g (23 oz)"};   // names from earlier versions   // 23 oz top and bottom is the weight used on the 170 Bandit. Triax is only a little stiffer than biax along the board; what it mainly adds is twist stiffness, which the meter does not show
 const glassOpts=()=>Object.keys(GLASS);
-const BANDITLAY={ctf:6.9,ctc:6.9,ctr:6.9,ctt:2.1};   // the Bandit core: 2 nose, 6.9 under the inserts (the board as built was 7), 2.1 tail. The stock glass stays biax with no carbon: the board as built (triax bottom, edge glass, three carbon beams) rode too stiff
+const BANDITLAY={ctf:6.9,ctc:7,ctr:6.9,ctt:2.1};   // the Bandit core: 2 nose, 6.9 under each foot, 7 in the centre, 2.1 tail. The stock glass stays biax with no carbon: the board as built (triax bottom, edge glass, three carbon beams) rode too stiff
 const CARBON={None:{},"Centre 25 mm stringer":{n:1,w:25},"Twin 25 mm stringers":{n:2,w:25},"Twin 50 mm stringers":{n:2,w:50},"Three 25 mm beams":{n:3,w:25},"Centre 100 mm band":{n:1,w:100},"Full carbon layer":{full:1}};
 /* Order price. Carbon is priced by its width in the board, per mm, up to the full layer. No payment yet. */
 const PRICE={cur:"A$",board:820,graphicTop:100,graphicBase:200,core:{"Birch / Paulownia / Poplar":100,Custom:200},mould:1600,carbonFull:400,carbonMm:1};
@@ -1914,7 +1914,7 @@ fillShapes();$("bname").value=P.name;setWS("design");
 /* The board the app opens on is a stock board, so it wears the HØB base. Given once per browser: after that, removing it sticks. */
 /* Customer edition, once per browser: a Bandit already open from an earlier version picks up the Bandit core. */
 const banditOnce=()=>{if(!CUSTOMER)return;let seen=1;try{seen=localStorage.getItem("hobcad.bandittop");localStorage.setItem("hobcad.bandittop","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&P.coreMat==="Poplar")P.coreMat=BANDITCORE;};
-const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.banditlay2");localStorage.setItem("hobcad.banditlay2","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&["ctf","ctc","ctr"].every(k=>P[k]===6.8||P[k]===7)&&(P.ctt===2||P.ctt===2.1))Object.assign(P,BANDITLAY);};
+const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.banditlay3");localStorage.setItem("hobcad.banditlay3","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&["ctf","ctc","ctr"].every(k=>P[k]===6.8||P[k]===6.9||P[k]===7)&&(P.ctt===2||P.ctt===2.1))Object.assign(P,BANDITLAY);};
 const stdOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.stdbase");localStorage.setItem("hobcad.stdbase","1");}catch(e){seen=0;}if(!seen&&!ART.Top&&!ART.Base&&!P.name){ART.Base=STDBASE;artKeep();}};
 artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();banditOnce();banditLayOnce();buildPalette();draw();}).catch(()=>{stdOnce();banditOnce();banditLayOnce();buildPalette();draw();});
 if(window.claude&&window.claude.use)dlAsked=Promise.resolve(window.claude.use("downloads")).then(d=>{downloads=d;}).catch(()=>{});
