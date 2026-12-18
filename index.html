@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.03</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.04</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1397,12 +1397,17 @@ function printSvg(){
   const inner=`<defs><clipPath id="c"><path d="${path(sh)}Z"/></clipPath></defs>\n`+(b?`<g${mir?' transform="scale(1 -1)"':""}><g clip-path="url(#c)"><image href="${esc(b.a.url)}" x="${b.X-b.w/2}" y="${b.Y-b.hh/2}" width="${b.w}" height="${b.hh}" preserveAspectRatio="none" transform="rotate(${b.rot} ${b.X} ${b.Y})"/></g></g>\n`:"");
   return svgDoc([{layer:"SHEET",pts:sh},...cropMarks(sheetOf(g)).filter(q=>q.length>2).map(q=>({layer:"CROP_MARKS",pts:q.slice(0,4)})),{layer:"BLEED_GUIDE",pts:pt.top},{layer:"CUT_OUTLINE",pts:g.outline},...(mir?[]:g.holes.map(q=>({layer:"INSERTS",c:[q[0],q[1],3]}))),...punchPins(g,P.gSide).map(c=>({layer:"PIN_PUNCH",c}))],inner);
 }
-async function artJpeg(a){                                               // the artwork as RGB JPEG bytes, at its own resolution
-  const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=a.url;});
-  const k=Math.min(1,16384/Math.max(a.w,a.h)),c=document.createElement("canvas");c.width=Math.round(a.w*k);c.height=Math.round(a.h*k);
-  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-  const bin=atob(c.toDataURL("image/jpeg",.95).split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  return{bytes:u,w:c.width,h:c.height};
+async function artJpeg(a){                                               // the artwork as RGB JPEG bytes: from the original file where it is kept, at up to 20,000 px long, never enlarged
+  const src=a.orig?URL.createObjectURL(a.orig):a.url,im=new Image();
+  try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=src;});
+    const nw=im.naturalWidth||a.w,nh=im.naturalHeight||a.h,lay=a.orig?a.lay:"",W0=lay?nh:nw,H0=lay?nw:nh,caps=a.orig?[20000,16384,8192]:[16384];
+    for(let i=0;i<caps.length;i++){const k=Math.min(1,caps[i]/Math.max(W0,H0),Math.sqrt((SMALLCANVAS?16e6:8e7)/(W0*H0))),c=document.createElement("canvas");c.width=Math.round(W0*k);c.height=Math.round(H0*k);
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+      if(lay==="top"){x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(k,k);x.drawImage(im,0,0);}else if(lay==="base"){x.transform(0,k,k,0,0,0);x.drawImage(im,0,0);}else x.drawImage(im,0,0,c.width,c.height);
+      const bl=await new Promise(r=>c.toBlob(r,"image/jpeg",.95));c.width=c.height=1;
+      if(bl&&(bl.size>W0*k*H0*k/300||i===caps.length-1)&&bl.size>200)return{bytes:new Uint8Array(await bl.arrayBuffer()),w:Math.round(W0*k),h:Math.round(H0*k)};}   // a canvas too big for the browser comes back empty: try the next size down
+    throw new Error("the artwork could not be drawn");
+  }finally{if(a.orig)URL.revokeObjectURL(src);}
 }
 /* ABS glue-up template: page 1 is the whole core at full size, the pages after it are the same drawing cut into A4 landscape tiles with 10 mm of overlap. */
 function absTemplatePdf(){
@@ -1636,8 +1641,9 @@ let idbP=null;
 function idb(){if(!idbP)idbP=new Promise((ok,no)=>{try{const r=indexedDB.open("hobcad",1);r.onupgradeneeded=()=>r.result.createObjectStore("art");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e);}});return idbP;}
 async function artPut(key,val){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction("art","readwrite");tx.objectStore("art").put(val,key);tx.oncomplete=()=>ok();tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error);});}
 async function artGet(key){const db=await idb();return new Promise((ok,no)=>{const r=db.transaction("art").objectStore("art").get(key);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}
-const artSnap=()=>({Top:ART.Top,Base:ART.Base});
-function artKeep(){artPut("current",artSnap()).catch(()=>{});}
+const artSnap=()=>({Top:ART.Top,Base:ART.Base}),artLite=a=>a&&a.orig?{url:a.url,w:a.w,h:a.h}:a;
+const SMALLCANVAS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));   // phones and tablets allow far smaller canvases
+function artKeep(){artPut("current",artSnap()).catch(()=>artPut("current",{Top:artLite(ART.Top),Base:artLite(ART.Base)})).catch(()=>{});}   // if the browser won't store the original file, keep the picture at least
 let downloads=null,dlAsked=null;
 const MIME={zip:"application/zip",pdf:"application/pdf",psd:"image/vnd.adobe.photoshop",dxf:"application/dxf",svg:"image/svg+xml",png:"image/png",mp4:"video/mp4",webm:"video/webm",txt:"text/plain",csv:"text/csv"};
 /* Outside Claude (own site, emailed copy) or when Claude's save isn't offered: an ordinary browser download. */
@@ -1668,7 +1674,7 @@ const ORDER={host:"cad.xn--hb-lka.com",shop:"https://www.xn--hb-lka.com/product-
 const orderLive=()=>!!(ORDER.shop&&ORDER.upload&&location.hostname===ORDER.host);
 async function orderPack(no){const F=packageFiles();
   for(const side of["Top","Base"])if(custArt(side)){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
-  const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),mould:banditShape(P)?"stock mould, already made":stockMould(P)?"stock shape, mould not charged":P.hasMould?"customer has a mould":"new mould",graphics:{top:custArt("Top")?"custom":"black",base:isStd(ART.Base)?(ART.Base.name||"HØB base"):ART.Base?"custom":"none"},design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
+  const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),mould:banditShape(P)?"stock mould, already made":stockMould(P)?"stock shape, mould not charged":P.hasMould?"customer has a mould":"new mould",originals:{top:custArt("Top")&&ART.Top.orig?ART.Top.oname||"top":null,base:custArt("Base")&&ART.Base.orig?ART.Base.oname||"base":null},graphics:{top:custArt("Top")?"custom":"black",base:isStd(ART.Base)?(ART.Base.name||"HØB base"):ART.Base?"custom":"none"},design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
   F.push([fileStem()+"-order.json",JSON.stringify(d,null,2)]);return zip(F);}
 ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet."+(CUSTOMER?"":" For now, download the order pack.");return;}
   try{localStorage.setItem("hobcad.design",JSON.stringify(P));localStorage.setItem("hobcad.order",String(Date.now()));}catch(e){}
@@ -1688,10 +1694,20 @@ const b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.a
 /* The upload script is on another site and its replies can't be read by fetch in every browser. So parts are posted without reading the reply, and the last step is asked for with a script tag, whose answer always comes back. */
 const orderAsk=q=>new Promise((ok,no)=>{const cb="hobcb"+Date.now().toString(36)+Math.floor(Math.random()*1e6),el=document.createElement("script"),end=()=>{clearTimeout(tm);try{delete window[cb];}catch(e){}el.remove();},tm=setTimeout(()=>{end();no(new Error("no answer from the upload script"));},60000);
   window[cb]=v=>{end();ok(v);};el.onerror=()=>{end();no(new Error("the upload script did not load"));};el.src=ORDER.upload+"?"+new URLSearchParams({...q,callback:cb});document.head.appendChild(el);});
-async function orderPost(o){let err;for(let t=0;t<3;t++){try{
-      if(o.step==="part"){await fetch(ORDER.upload,{method:"POST",mode:"no-cors",body:JSON.stringify(o)});return;}
-      const j=await orderAsk(o);if(j&&j.ok)return;err=new Error("script said: "+(j&&j.error||"refused"));if(j&&j.missing!=null)throw err;
-    }catch(e){if(e===err)throw e;err=o.step==="part"?new Error("could not reach the upload script: "+e.message):e;}await new Promise(r=>setTimeout(r,800*(t+1)));}throw err;}
+const ORDERCH=4194304;                                                     // one part, 16 x 256 KiB as Drive asks
+async function orderPart(o){await fetch(ORDER.upload,{method:"POST",mode:"no-cors",body:JSON.stringify(o)});}
+async function orderHave(q){let err;for(let t=0;t<4;t++){try{const j=await orderAsk(q);if(j&&j.ok&&q.step==="have"&&j.next==null)throw err=new Error("the upload script is an older version");return j||{};}catch(e){if(e===err)throw e;err=e;}await new Promise(r=>setTimeout(r,900*(t+1)));}throw err;}
+async function orderFile(blob,meta,tick){                                  // send one file; resolves when the script has all of it
+  const parts=Math.max(1,Math.ceil(blob.size/ORDERCH));let next=0,stall=0,last=-1;
+  for(;;){
+    for(;next<parts;next++){tick(next*ORDERCH,next,parts);
+      const u=new Uint8Array(await blob.slice(next*ORDERCH,(next+1)*ORDERCH).arrayBuffer());
+      try{await orderPart({step:"part",...meta,size:blob.size,n:next,data:b64(u)});}catch(e){await new Promise(r=>setTimeout(r,1200));break;}}
+    const j=await orderHave({step:"have",id:meta.id,file:meta.file});
+    if(j.done)return;
+    if(j.next>last){last=j.next;stall=0;}else if(++stall>=4)throw new Error(j.err?"script said: "+j.err:"part "+((j.next||0)+1)+" of "+parts+" is not getting through");
+    next=Math.min(parts,j.next||0);if(next>=parts)next=Math.max(0,parts-1);
+    await new Promise(r=>setTimeout(r,600*stall));}}
 async function sendOrder(no){
   const el=$("ord"),h=$("ordh"),t=$("ordt"),bar=$("ordbar"),fill=$("ordfill"),btn=$("ordbtn");el.hidden=false;el.style.display="flex";
   const show=(head,text,pct,label,fn)=>{h.textContent=head;t.textContent=text;bar.hidden=pct==null;if(pct!=null)fill.style.width=Math.round(pct*100)+"%";btn.hidden=!label;btn.textContent=label||"";btn.onclick=fn||null;};
@@ -1702,10 +1718,15 @@ async function sendOrder(no){
   if(!pending)return show("Payment received","Your design isn’t in this browser. Open this same page in the browser you designed your board in, and it will send by itself. Order "+no+".",null);
   const go=async()=>{let at="building the pack";try{show("Payment received","Getting your design ready…",0);
       try{const a=await artGet("current");if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}}catch(e){}
-      const data=await orderPack(no),CH=3145728,n=Math.max(1,Math.ceil(data.length/CH)),id=no+"-"+Date.now().toString(36);
-      for(let i=0;i<n;i++){at="sending part "+(i+1)+" of "+n+", "+Math.round(data.length/1024)+" KB";show("Payment received","Sending your design. Keep this page open.",i/n);await orderPost({step:"part",id,order:no,n:i,data:b64(data.subarray(i*CH,(i+1)*CH))});}
+      const stem=fileStem(),files=[{name:stem+"-order-pack.zip",blob:new Blob([await orderPack(no)],{type:"application/zip"})}];
+      for(const side of["Top","Base"]){const a=ART[side];if(custArt(side)&&a.orig)files.push({name:stem+"-"+side.toLowerCase()+"-original-"+String(a.oname||"artwork").replace(/[^A-Za-z0-9 ._()-]/g,"_").slice(-80),blob:a.orig});}
+      const all=files.reduce((t,f)=>t+f.blob.size,0),mb=v=>(v/1048576).toFixed(v<10485760?1:0),id=no+"-"+Date.now().toString(36);let before=0;
+      for(let i=0;i<files.length;i++){const f=files[i];
+        await orderFile(f.blob,{id,order:no,file:i,name:f.name},(got,n,of)=>{at="sending file "+(i+1)+" of "+files.length+", part "+(n+1)+" of "+of+", "+mb(all)+" MB in all";show("Payment received","Sending your design"+(files.length>1?" and artwork":"")+", "+mb(before+got)+" of "+mb(all)+" MB. Keep this page open.",(before+got)/all);});
+        before+=f.blob.size;}
       show("Payment received","Sending your design. Keep this page open.",1);at="finishing";
-      await orderPost({step:"done",id,order:no,parts:n,name:fileStem(),board:P.name||"unnamed",total:money(priceOf(P).total)});
+      const fin=await orderHave({step:"done",id,order:no,files:files.length,name:stem,board:P.name||"unnamed",total:money(priceOf(P).total)});
+      if(!fin.ok)throw new Error("script said: "+(fin.error||"refused"));
       try{localStorage.setItem("hobcad.sent."+no,"1");localStorage.removeItem("hobcad.order");}catch(e){}
       thanks();
     }catch(e){show("Your design didn’t send","Your payment is safe. Check your connection and try again. Order "+no+". ["+at+": "+String(e&&e.message||e).slice(0,220)+"]",null,"Try again",go);}};
@@ -1758,19 +1779,19 @@ $("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[
   $("note").textContent="Opening the image…";
   const done=(a,msg)=>{URL.revokeObjectURL(src);ART[side]=a;artKeep();buildPalette();draw();setTimeout(()=>$("note").textContent=msg||"",0);};
   const fail=()=>{URL.revokeObjectURL(src);$("note").textContent="That file didn't open as an image.";};
-  const AREA=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?16e6:6e7,fit=(w,h)=>Math.min(1,16384/Math.max(w,h),Math.sqrt(AREA/(w*h)));   // phones and tablets allow far smaller canvases
+  const AREA=SMALLCANVAS?16e6:6e7,fit=(w,h)=>Math.min(1,16384/Math.max(w,h),Math.sqrt(AREA/(w*h)));   // phones and tablets allow far smaller canvases
   const jpg=c=>{let u="";for(const q of[.92,.86,.8,.72,.62,.5]){u=c.toDataURL("image/jpeg",q);if(u.length<100)throw 0;if(u.length<24e6)break;}return u;};
   const sheet=(cw,ch)=>{const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");x.fillStyle=side==="Top"?"#131415":"#fff";x.fillRect(0,0,cw,ch);return[c,x];};
   im.onload=()=>{const w=im.naturalWidth||1,h=im.naturalHeight||1,g=geometry(P),sh=sheetOf(g);
     try{
       if(h>w&&h/w>=3.5){const k=fit(w,h),[c,x]=sheet(Math.round(h*k),Math.round(w*k));
         if(side==="Top"){x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(k,k);}else x.transform(0,k,k,0,0,0);x.drawImage(im,0,0);
-        const a={url:jpg(c),w:c.width,h:c.height},t=side==="Top"?"t":"b";P[t+"S"]=Math.ceil(1e3*Math.max(sh.w,sh.h*h/w)/g.length)/10;P[t+"X"]=0;P[t+"Y"]=0;P[t+"R"]=0;
+        const a={url:jpg(c),w:c.width,h:c.height,orig:f,oname:f.name,lay:side==="Top"?"top":"base"},t=side==="Top"?"t":"b";P[t+"S"]=Math.ceil(1e3*Math.max(sh.w,sh.h*h/w)/g.length)/10;P[t+"X"]=0;P[t+"Y"]=0;P[t+"R"]=0;
         done(a,"Artwork laid along the board and sized to cover the print sheet.");return;}
       if(f.size>8e6||Math.max(w,h)>16384){const k=fit(w,h),[c,x]=sheet(Math.round(w*k),Math.round(h*k));x.drawImage(im,0,0,c.width,c.height);
-        done({url:jpg(c),w:c.width,h:c.height});return;}
+        done({url:jpg(c),w:c.width,h:c.height,orig:f,oname:f.name,lay:""});return;}
     }catch(_){}
-    const rd=new FileReader();rd.onload=()=>done({url:rd.result,w,h});rd.onerror=fail;rd.readAsDataURL(f);};
+    const rd=new FileReader();rd.onload=()=>done({url:rd.result,w,h,orig:f,oname:f.name,lay:""});rd.onerror=fail;rd.readAsDataURL(f);};
   im.onerror=fail;im.src=src;});
 
 /* ───────── Stock shapes and saved boards (saved in this browser) ───────── */
