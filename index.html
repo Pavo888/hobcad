@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.95</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 0.98</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -179,14 +179,18 @@ const newArt=p=>({top:custArt("Top")&&!(hasM(p)&&p.sameTop),base:custArt("Base")
 function priceOf(p){const L=[["Board",PRICE.board]],k=PRICE.core[p.coreMat]||0;if(k)L.push(["Core, "+p.coreMat,k]);if(!hasM(p))L.push(["Mould, one-off",PRICE.mould]);const cb=CARBON[p.carbonOpt]||{},c=cb.full?PRICE.carbonFull:(cb.n||0)*(cb.w||0)*PRICE.carbonMm;if(c)L.push(["Carbon, "+p.carbonOpt,c]);const gr=newArt(p);if(gr.top)L.push(["Top sheet graphic",PRICE.graphic]);if(gr.base)L.push(["Base graphic",PRICE.graphic]);return{lines:L,total:L.reduce((s,l)=>s+l[1],0)};}
 const money=v=>PRICE.cur+v.toLocaleString("en-US");
 const BASES={"IS 7500 sintered, clear (for printing)":1.2,"IS 7200 sintered, black":1.2,"IS 6000 clear, 0.8 mm":.8,"Custom":0},baseTh=p=>BASES[p.baseMat]||p.baseT;   // thickness comes with the material; only Custom lets you set it
+const baseOpts=()=>Object.keys(BASES).slice(0,CUSTOMER?2:9);   // customer edition: the clear printing base or the black one only
 const SHEETS={"2440 × 1220":[2440,1220],"2500 × 1250":[2500,1250],"3050 × 1220":[3050,1220]};
 const HOMENOTE="This shows how the kit fits together. It is not a guide to building a snowboard. Follow your resin maker’s instructions. You build at your own risk.";
 const MOTYPE=["Vacuum bag","Press, top and bottom"];
 /* Build methods. HØB Custom is the factory route: the page shows the order and nothing else. The two home builds add the cut parts, the cassette and the MDF rib mould. */
+/* Two editions from this one file. The full edition is this file as it stands. The customer edition (the website) is made by build/make.py, which only turns the next line to true: it hides the build menu, the ABS sidewall choice and hickory stringers, and holds every board to HØB Custom, urethane, no hickory. */
+const CUSTOMER=true;   /*EDITION*/
 const BUILDS=["HØB Custom","Home build press","Home build vacuum bag"],isHP=p=>p.build===BUILDS[0];
 const ALU={rho:2.7,E:69000,yield:276,ymin:240,cte:23},PLATE_T=[3,2.5,2],plateR=t=>t*ALU.E/(2*ALU.ymin),plateT=p=>{const k=Math.min(p.tipr,p.tailr);return PLATE_T.find(t=>k>=plateR(t))||2;};   // the plate is the thickest of 3, 2.5 or 2 mm that still springs back flat from the tightest kick: surface stress t·E/2R kept at or under the guaranteed minimum yield of 6061-T6 (240 MPa; typical is 276)                           // 6061-T6 handbook figures: g/cm3, MPa, MPa, µm/m/K
 const EXVIEWS=[["Kit","Parts list"],["Steps","Assembly steps"],["Parts","Cut parts"],["Cassette","Cassette"],["Mould","Mould plans"],["Mould 3D","Mould in 3D"],["Board 3D","Board in 3D"]];
 function normBuild(){                                                   // older saved boards carry the old build names; the mould type follows the build method
+  if(CUSTOMER){P.build=BUILDS[0];P.sidewall="Urethane";P.hard=0;P.edgeType="Standard";if(!baseOpts().includes(P.baseMat))P.baseMat=baseOpts()[0];}       // customer edition: factory order only; a saved board with ABS or hickory opens as urethane, no hickory
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
   if(!BUILDS.includes(P.build))P.build=/vacuum/i.test(P.build)?BUILDS[2]:/^Home/.test(P.build)?BUILDS[1]:BUILDS[0];
   P.moType=P.build===BUILDS[1]?MOTYPE[1]:MOTYPE[0];
@@ -225,15 +229,15 @@ const SECTIONS={
   {t:"Nose and tail shape",items:[["nfull","Nose fullness",10,100,1],["nblunt","Nose bluntness",0,100,1],["tfull","Tail fullness",10,100,1],["tblunt","Tail bluntness",0,100,1]]},
   {t:"Camber",items:[["camber","Camber height",-5,10,1],["cset","Camber shift",-300,300,5],["crn","Nose early rise",0,200,5],["crt","Tail early rise",0,150,5],["tipr","Nose kick",250,5000,10],["tailr","Tail kick",250,5000,10]]}],
  core:[
-  {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]]]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1],
-    {sel:["coreMat","Core",()=>coreOpts(P)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers"]},
+  {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]],"full"]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1],
+    {sel:["coreMat","Core",()=>coreOpts(P)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers","full"]},
     {chk:["blank","Show blank"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
     ["nsp","Nose spacer",30,300,5,"abs"],["tsp","Tail spacer",30,300,5,"abs"],{btn:["abstpl","Download glue-up template (PDF)",0,"abs"]},{txt:"Full-size template for gluing the ABS strips and the nose and tail spacer pieces to the core, with the four pin holes marked. One PDF with a full-length page and A4 tiles. Print at 100 %.",grp:"abs"}]},
   {t:"Core profile",items:[["ctn","Nose",2,7,.1],["cfe","Front entry",20,400,5],["ctf","Front stance",2,7,.1],["cfx","Front exit",20,400,5],["ctc","Centre",2,7,.1],
     ["cre","Rear entry",20,400,5],["ctr","Rear stance",2,7,.1],["crx","Rear exit",20,400,5],["ctt","Tail",2,7,.1],{chk:["flatLock","Flats centred on stance"]}]}],
  layup:[
-  {t:"Base",items:[{sel:["baseMat","Material",Object.keys(BASES)]},["baseT","Thickness",.5,2,.1,"basecustom"]]},
-  {t:"Edges",items:[{sel:["edgeType","Type",VALID.edgeType]},["edgeH","Height",.5,3,.1,"edgecustom"],["edgeW","Width",.5,3,.1,"edgecustom"]]},
+  {t:"Base",items:[{sel:["baseMat","Material",()=>baseOpts()]},["baseT","Thickness",.5,2,.1,"basecustom"]]},
+  {t:"Edges",grp:"full",items:[{sel:["edgeType","Type",VALID.edgeType]},["edgeH","Height",.5,3,.1,"edgecustom"],["edgeW","Width",.5,3,.1,"edgecustom"]]},
   {t:"Glass and carbon",items:[{sel:["glassB","Bottom glass",Object.keys(GLASS)]},{chk:["edgeGlass","6 oz inside-edge glass, bottom"]},{sel:["glassT","Top glass",Object.keys(GLASS)]},{sel:["carbonOpt","Carbon",Object.keys(CARBON)]}]},
   {t:"Topsheet",items:[{sel:["topType","Finish",VALID.topType]}]},
   {t:"Section",items:[["secX","Section at",-900,900,5]]}],
@@ -242,9 +246,9 @@ const SECTIONS={
     ["tS","Scale %",10,400,1,"gtop"],["tX","Along board",-900,900,1,"gtop"],["tY","Across board",-300,300,1,"gtop"],["tR","Rotate",-180,180,1,"gtop"],
     ["bS","Scale %",10,400,1,"gbase"],["bX","Along board",-900,900,1,"gbase"],["bY","Across board",-300,300,1,"gbase"],["bR","Rotate",-180,180,1,"gbase"],
     ["bleed","Bleed",0,20,1]]},
-  {t:"Template and print file",items:[{btn:["gtpl","Download template (PSD)"]},{btn:["gpdf","Download print file (PDF)","go"]}]}],
+  {t:"Template and print file",items:[{btn:["gtpl","Download template (PSD)"]},{btn:["gtplpdf","Download template (PDF)"]},{btn:["gpdf","Download print file (PDF)","go","full"]}]}],
  export:[
-  {t:"Package",items:[{sel:["build","Build",BUILDS]},{sel:["exView","Show",EXVIEWS,"home"]},{sel:["fmt","Drawing format",["DXF","SVG"],"home"]}]},
+  {t:"Package",grp:"full",items:[{sel:["build","Build",BUILDS]},{sel:["exView","Show",EXVIEWS,"home"]},{sel:["fmt","Drawing format",["DXF","SVG"],"home"]}]},
   {t:"Parts",grp:"home",items:[{chk:["ex_out","Finished outline"]},{chk:["ex_base","Base, edge subtracted"]},{chk:["ex_core","Core, wood and inserts"]},{chk:["ex_sw","Sidewall channel or ABS strip"]},
     {chk:["ex_top","Print files for artwork (PDF)"]},{chk:["ex_cprof","Core thickness profile (CSV)"]},{chk:["ex_camber","Camber profile (CSV)"]},{chk:["ex_spec","Spec sheet"]},{chk:["ex_cas","Cassette, top sheet and core ears"]},{chk:["ex_mould","Mould ribs, nested on sheets"]}]},
   {t:"Download",grp:"home",items:[{btn:["pkg","Download cut package (zip)","go"]},{txt:"One zip with the kit parts list and assembly steps, a drawing per part, full size in millimetres, the profiles, a spec sheet, and a print PDF for each side that has artwork."},{txt:HOMENOTE}]},
@@ -253,10 +257,10 @@ const SECTIONS={
   {t:"Mould",grp:"home",items:[{sel:["moT","MDF thickness",[[12,"12 mm"],[15,"15 mm"],[18,"18 mm"],[25,"25 mm"]]]},{sel:["moSheet","MDF sheet",Object.keys(SHEETS)]},
     ["moN","Long ribs",3,12,1],["moS","Cross rib spacing",100,400,10],["moH","Rib height",40,200,5],["moM","Margin",20,150,5],["moSkin","Skin",0,10,.5],["moClr","Slot clearance",0,.5,.05],["moBit","Cutter Ø",3,12,.5],["moP","Pressure, bar",.2,6,.05],
     {btn:["mould","Download mould (zip)"]},{txt:"For building at home. The vacuum bag build uses a bottom mould, the home press a top and bottom. Long ribs carry the camber and kicks, cross ribs slot over them halfway at each crossing, so it holds together with no bolts. Slots have dogbone corners for the cutter, and every outside corner is rounded 10 mm so the bag has nothing to catch on. Skin is a bendable sheet (hardboard or thin ply). Its slots drop over tabs on the outer long ribs, and the cassette pegs go through it into notches in the ribs. Every rib is marked to match the plan."}]},
-  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards","noStock"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)"]},{txt:"The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file."}]}]
+  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards","noStock"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)","","full"]},{txt:"The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file.",grp:"full"}]}]
 };
 const VIS={prog:()=>P.type==="progressive",radial:()=>P.type==="radial",quad:()=>P.type==="quadratic",spline:()=>P.type==="spline",rear:()=>!P.mirror,
-  ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!!P.blank,ureblank:()=>P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&hasM(P)&&custArt("Top"),reBase:()=>isHP(P)&&hasM(P)&&custArt("Base"),noStock:()=>!stockMould(P),gstd:()=>P.gSide==="Base"&&!isStd(ART.Base)};
+  full:()=>!CUSTOMER,ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!!P.blank,ureblank:()=>P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&hasM(P)&&custArt("Top"),reBase:()=>isHP(P)&&hasM(P)&&custArt("Base"),noStock:()=>!stockMould(P),gstd:()=>P.gSide==="Base"&&!isStd(ART.Base)};
 /* Build limits: the board can't be made wider or longer than this. */
 const LIMITS={maxWidth:340,maxLength:1715};
 /* One end of the board past the flat running surface, measured along the material: an optional early rise of length E where the bend builds up evenly from flat, then a true circular arc of radius R for the tip length.
@@ -294,6 +298,7 @@ function stdLook(v){const bd=v==="bandit"||v==="b160";ART.Top=null;ART.Base=bd?B
 const ART={Top:null,Base:null};                                        // artwork images, held in memory only
 try{const s=JSON.parse(localStorage.getItem("hobcad.design")||"null");if(s&&typeof s==="object")for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=s[k];}catch(e){}
 P.camber=Math.min(10,Math.max(-5,P.camber));normType();normBuild();
+if(!CUSTOMER)document.querySelector(".build").textContent+=" full";   // only the full edition says which one it is; the customer edition shows the plain version number
 
 /* ───────── Geometry (pure, mm, x=0 at centre of running length, nose at −x) ───────── */
 function geometry(p){
@@ -1663,7 +1668,7 @@ async function orderPack(no){const F=packageFiles();
   for(const side of["Top","Base"])if(custArt(side)){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
   const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),mould:stockMould(P)?"stock mould, already made":P.hasMould?"customer has a mould":"new mould",graphics:{top:custArt("Top")?"custom":"black",base:isStd(ART.Base)?(ART.Base.name||"HØB base"):ART.Base?"custom":"none"},design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
   F.push([fileStem()+"-order.json",JSON.stringify(d,null,2)]);return zip(F);}
-ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet. For now, download the order pack.";return;}
+ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet."+(CUSTOMER?"":" For now, download the order pack.");return;}
   try{localStorage.setItem("hobcad.design",JSON.stringify(P));localStorage.setItem("hobcad.order",String(Date.now()));}catch(e){}
   location.href=ORDER.shop+"?"+new URLSearchParams(shopPick(P))+shopShot();};
 /* A small picture of the spinning board for the shop page, carried after the # so it never reaches a server. Empty if the 3D view isn’t running. */
@@ -1703,6 +1708,40 @@ async function sendOrder(no){
       thanks();
     }catch(e){show("Your design didn’t send","Your payment is safe. Check your connection and try again. Order "+no+". ["+at+": "+String(e&&e.message||e).slice(0,220)+"]",null,"Try again",go);}};
   go();}
+/* The same template as a PDF, for people who draw in Illustrator, Inkscape or Affinity: the sheet at full size, upright with the nose at the top, guides as plain vector lines. The base is mirrored like its print file. */
+function templatePdf(side){
+  const g=geometry(P),sh=sheetOf(g),k=72/25.4,W=sh.h*k,H=sh.w*k,mir=side==="Base",f=v=>v.toFixed(2);
+  const PX=(x,y)=>[(mir?sh.h/2+y:sh.h/2-y)*k,H-(x-sh.x)*k];
+  const path=(pts,close=1)=>pts.map((q,i)=>{const[a,b]=PX(q[0],q[1]);return`${f(a)} ${f(b)} ${i?"l":"m"}`;}).join(" ")+(close?" h":"")+"\n";
+  const pdfStr=t=>[...t].map(ch=>{const c=ch.charCodeAt(0);return c>255?"?":c>126||c<32?"\\"+c.toString(8).padStart(3,"0"):"()\\".includes(ch)?"\\"+ch:ch;}).join("");
+  const text=(x,y,mm,t,col,font="F1")=>`BT ${col} rg /${font} ${f(mm*k)} Tf ${f(x*k)} ${f(H-y*k)} Td (${pdfStr(t)}) Tj ET\n`;
+  const name=(P.name||"HØB").trim(),cm=Math.round(g.pressed/10)+"cm",K="0 0 0",GREY="0.5 0.5 0.5",GREEN="0.18 0.7 0.29",RED="0.75 0.22 0.17";
+  let d=`0.9 g 0 0 ${f(W)} ${f(H)} re\n`+path(g.outline)+"f*\n";                                       // bleed area: everything outside the board, light grey
+  d+=`0 G ${f(.3*k)} w `+path(g.outline)+"S\n";                                                        // print area: the board
+  d+=`${GREEN} RG ${f(.8*k)} w [${f(8*k)} ${f(5*k)}] 0 d `+path(offset(g.outline,10))+"S [] 0 d\n";      // safe area, 10 mm in
+  d+=`0 G ${f(.35*k)} w\n`+cropMarks(sh).map(q=>path(q,0)+"S\n").join("");
+  for(const[x,y,r]of punchPins(g,side))d+=path(circPts(x,y,r,36))+"S\n";
+  d+=text(4,13,8,name,K,"F2")+text(4,23,8,cm,K,"F2");
+  let y=sh.w*.26;const x=sh.h*.2;
+  d+=text(x,y,16,mir?"BASE":"TOP SHEET",K,"F2");y+=14;
+  d+=text(x,y,4.6,"BLEED AREA - grey: this area is cropped off in production.",GREY);y+=9;
+  d+=text(x,y,4.6,"PRINT AREA - black line: the full area that is printed.",K);y+=9;
+  d+=text(x,y,4.6,"SAFE AREA - keep all important design elements inside the green line.",GREEN);y+=9;
+  d+=text(x,y,4.6,`Sheet ${Math.round(sh.h)} x ${Math.round(sh.w)} mm, full size. Remove these guides before you save your artwork.`,GREY);y+=9;
+  if(mir){d+=text(x,y,4.6,"MIRRORED - this prints on the back of a clear base, so design it",RED);y+=6.5;d+=text(x,y,4.6,"mirrored: text must read backwards here.",RED);}
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;const put=v=>{const u=typeof v==="string"?enc.encode(v):v;chunks.push(u);len+=u.length;};
+  const obj=(n,body,stream)=>{offs[n]=len;put(`${n} 0 obj\n${body}\n`);if(stream){put("stream\n");put(stream);put("\nendstream\n");}put("endobj\n");};
+  put("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(W)} ${f(H)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>`);
+  const b=enc.encode(d);obj(4,`<< /Length ${b.length} >>`,b);
+  obj(5,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  obj(6,"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const xref=len;put("xref\n0 7\n0000000000 65535 f \n"+[1,2,3,4,5,6].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;for(const u of chunks){out.set(u,o);o+=u.length;}return out;
+}
+ACTIONS.gtplpdf=()=>{const side=P.gSide,sh=sheetOf(geometry(P));try{save(fileStem()+"-"+(side==="Top"?"top-sheet":"base")+"-template.pdf",templatePdf(side));$("note").textContent=`Saved the template. ${Math.round(sh.h)} × ${Math.round(sh.w)} mm, full size.`;}catch(e){$("note").textContent="Couldn\u2019t build the template in this browser.";}};
 ACTIONS.gtpl=async()=>{const side=P.gSide,note=$("note");note.textContent="Building the template\u2026";await new Promise(r=>setTimeout(r,30));
   try{const r=await templatePsd(side);await save(fileStem()+"-"+(side==="Top"?"top-sheet":"base")+"-template.psd",r.bytes);note.textContent+=` ${r.W} × ${r.H} px at 266 dpi.`;}catch(e){note.textContent="Couldn\u2019t build the template in this browser.";}};
 ACTIONS.gsave=()=>save(fileStem()+"-"+P.gSide.toLowerCase()+"-print.svg",printSvg());
