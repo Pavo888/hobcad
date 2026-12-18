@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.07</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.08</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -424,7 +424,10 @@ function stack(p,g){                                                    // layer
 function flexRaw(p,g,x){const t=coreProfile(p,g).t(x),w=2*g.hw(Math.max(-g.h,Math.min(g.h,x))),gB=GLASS[p.glassB]||GLASS.Custom,gT=GLASS[p.glassT]||GLASS.Custom,cb=CARBON[p.carbonOpt]||{},arm=(t/2)**2;
   return w*(blankOf(p).E*t**3/12+(gB.E*gB.t+gT.E*gT.t+(p.edgeGlass?12*.2:0))*arm)+110*.3*(cb.full?w:(cb.n||0)*(cb.w||0))*arm;}
 let FLEXREF=null;const FLEXK=6.9;                                 // set so a Bandit-style build (7 mm under the feet, triax bottom, edge glass, three carbon beams) reads 10
-function flexZones(p,g){return[flexRaw(p,g,-g.h*.85),(flexRaw(p,g,g.fc)+flexRaw(p,g,p.setback)+flexRaw(p,g,g.rc))/3,flexRaw(p,g,g.h*.85)];}   // nose, between the contacts under the feet, tail
+/* Each zone is read along its whole length, not at one point: nose = nose contact to where the front flat starts, feet = front pack to rear pack, tail = end of the rear flat to the tail contact.
+   The figure is the stiffness of the zone as a whole (how far it bends, so soft spots count for more than stiff ones). */
+function flexSpan(p,g,a,b){if(!(b>a)){const m=(a+b)/2;a=m-10;b=m+10;}let s=0;const N=16;for(let i=0;i<N;i++)s+=1/flexRaw(p,g,a+(b-a)*(i+.5)/N);return N/s;}
+function flexZones(p,g){return[flexSpan(p,g,-g.h,g.fc-p.cfe),flexSpan(p,g,g.fc,g.rc),flexSpan(p,g,g.rc+p.crx,g.h)];}
 function flex(p,g){                                                     // each zone is scored against the same zone of the stock board, so stock reads 5 / 5 / 5
   if(!FLEXREF)FLEXREF=flexZones(DEF,geometry(DEF));
   const z=flexZones(p,g),sc=i=>{const x=Math.log2(z[i]/FLEXREF[i]),v=x>=0?5+5*Math.tanh(1.8*x):5-4*Math.tanh(-1.8*x);return isFinite(v)?v:5;};   // eases toward 1 and 10 instead of pinning there
