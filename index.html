@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.02</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.03</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1751,15 +1751,27 @@ ACTIONS.gpdf=async()=>{if(!ART[P.gSide]){$("note").textContent="Add an image fir
 ACTIONS.gpick=()=>$("gfile").click();
 ACTIONS.gclear=()=>{ART[P.gSide]=null;artKeep();buildPalette();draw();};
 ACTIONS.gstd=()=>{ART.Base=stdFor();P.bS=stdScale();P.bX=0;P.bY=0;P.bR=0;artKeep();buildPalette();draw();};
-$("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const side=P.gSide,rd=new FileReader();
-  rd.onload=()=>{const im=new Image();im.onload=()=>{const w=im.naturalWidth||1,h=im.naturalHeight||1,sh=sheetOf(geometry(P));
-      if(h>w&&Math.abs((h/w)/(sh.w/sh.h)-1)<.03){                          // an upright image the shape of the print sheet is a painted template: lay it down nose-left (base: un-mirror it) and fit it to the sheet
-        try{const f=Math.min(1,16384/h),c=document.createElement("canvas");c.width=Math.round(h*f);c.height=Math.round(w*f);const x=c.getContext("2d");
-          if(side==="Top"){x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(f,f);}else x.transform(0,f,f,0,0,0);x.drawImage(im,0,0);
-          ART[side]={url:c.toDataURL("image/jpeg",.95),w:c.width,h:c.height};const k=side==="Top"?"t":"b";P[k+"S"]=Math.round(1e5*sh.w/geometry(P).length)/1e3;P[k+"X"]=0;P[k+"Y"]=0;P[k+"R"]=0;
-          artKeep();buildPalette();draw();setTimeout(()=>$("note").textContent="Template artwork placed on the print sheet at full size.",0);return;}catch(_){}}
-      ART[side]={url:rd.result,w,h};artKeep();buildPalette();draw();};im.onerror=()=>{$("note").textContent="That file didn't open as an image.";};im.src=rd.result;};
-  rd.readAsDataURL(f);});
+/* Choosing artwork. The file is opened straight from disk (not as a data address: browsers refuse those past about 32 MB), and a big print file is
+   brought down to at most 16,384 px long and re-saved as JPEG so it fits in the browser. A tall, board-shaped image is laid along the board, nose left,
+   and sized to cover the print sheet (base: un-mirrored). */
+$("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const side=P.gSide,src=URL.createObjectURL(f),im=new Image();
+  $("note").textContent="Opening the image…";
+  const done=(a,msg)=>{URL.revokeObjectURL(src);ART[side]=a;artKeep();buildPalette();draw();setTimeout(()=>$("note").textContent=msg||"",0);};
+  const fail=()=>{URL.revokeObjectURL(src);$("note").textContent="That file didn't open as an image.";};
+  const AREA=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?16e6:6e7,fit=(w,h)=>Math.min(1,16384/Math.max(w,h),Math.sqrt(AREA/(w*h)));   // phones and tablets allow far smaller canvases
+  const jpg=c=>{let u="";for(const q of[.92,.86,.8,.72,.62,.5]){u=c.toDataURL("image/jpeg",q);if(u.length<100)throw 0;if(u.length<24e6)break;}return u;};
+  const sheet=(cw,ch)=>{const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");x.fillStyle=side==="Top"?"#131415":"#fff";x.fillRect(0,0,cw,ch);return[c,x];};
+  im.onload=()=>{const w=im.naturalWidth||1,h=im.naturalHeight||1,g=geometry(P),sh=sheetOf(g);
+    try{
+      if(h>w&&h/w>=3.5){const k=fit(w,h),[c,x]=sheet(Math.round(h*k),Math.round(w*k));
+        if(side==="Top"){x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(k,k);}else x.transform(0,k,k,0,0,0);x.drawImage(im,0,0);
+        const a={url:jpg(c),w:c.width,h:c.height},t=side==="Top"?"t":"b";P[t+"S"]=Math.ceil(1e3*Math.max(sh.w,sh.h*h/w)/g.length)/10;P[t+"X"]=0;P[t+"Y"]=0;P[t+"R"]=0;
+        done(a,"Artwork laid along the board and sized to cover the print sheet.");return;}
+      if(f.size>8e6||Math.max(w,h)>16384){const k=fit(w,h),[c,x]=sheet(Math.round(w*k),Math.round(h*k));x.drawImage(im,0,0,c.width,c.height);
+        done({url:jpg(c),w:c.width,h:c.height});return;}
+    }catch(_){}
+    const rd=new FileReader();rd.onload=()=>done({url:rd.result,w,h});rd.onerror=fail;rd.readAsDataURL(f);};
+  im.onerror=fail;im.src=src;});
 
 /* ───────── Stock shapes and saved boards (saved in this browser) ───────── */
 const STOCK=[["t155","155 Twin"],["t160","160 Twin"],["pow","158 Freeride"],["f163","163 Freeride"],["b160","160 Bandit"],["bandit","170 Bandit"]];
