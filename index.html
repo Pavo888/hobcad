@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.12</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.13</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -745,12 +745,12 @@ function drawLayup(C){
   legend+=leg("Edges, "+P.edgeType+" "+f1(P.edgeW)+" wide",P.edgeH,"var(--steel)")+leg("Sidewall, "+P.sidewall+(P.sidewall==="Urethane"?" "+P.swCol:""),P.swW,swc);
   s+=legend+`<text x="${lx}" y="${ly+6}" font-size="22" style="fill:var(--fg)">total ${f1(st.total)} mm at ${Math.round(st.sx)}</text>`;
   s+=`<text x="${x0}" y="${yb+40}" font-size="22">cross-section, width ×${XS}, thickness ×${ZS}</text>`;
-  {const fx=flex(P,g),mw=250,mx=Math.min(x0,-w-410),my=maxHW+92,pos=v=>mx+70+(v-1)/9*mw;      // flex meter: one bar each for nose, between the feet and tail
+  {const fx=flex(P,g),mw=220,mx=Math.min(x0,-w-410),my=maxHW+92,pos=v=>mx+110+(v-1)/9*mw;      // flex meter: one bar each for nose, between the feet and tail
    s+=`<defs><linearGradient id="fxg"><stop offset="0" stop-color="#3f6f8f"/><stop offset=".5" stop-color="#8d8a85"/><stop offset="1" stop-color="#78a78c"/></linearGradient></defs>`;
    s+=`<text x="${mx}" y="${my-16}" font-size="22" style="fill:var(--fg)">flex ${f1(fx.mid)} / 10</text>`;
-   [["nose",fx.nose],["feet",fx.mid],["tail",fx.tail],["twist",fx.twist]].forEach(([l,v],i)=>{const y=my+i*30;
-     s+=`<text x="${mx}" y="${y+11}" font-size="18">${l}</text><rect x="${mx+70}" y="${y}" width="${mw}" height="10" fill="url(#fxg)"/><line x1="${pos(v)}" y1="${y-5}" x2="${pos(v)}" y2="${y+15}" stroke="var(--fg)" stroke-width="3" ${NS}/><text x="${mx+82+mw}" y="${y+11}" font-size="18">${f1(v)}</text>`;});
-   s+=`<text x="${mx+70}" y="${my+136}" font-size="16">soft</text><text x="${mx+70+mw}" y="${my+136}" text-anchor="end" font-size="16">stiff</text><text x="${mx}" y="${my+162}" font-size="16">indicative only</text>`;}
+   [["nose",fx.nose],["feet",fx.mid],["tail",fx.tail],["torsional",fx.twist]].forEach(([l,v],i)=>{const y=my+i*30;
+     s+=`<text x="${mx}" y="${y+11}" font-size="18">${l}</text><rect x="${mx+110}" y="${y}" width="${mw}" height="10" fill="url(#fxg)"/><line x1="${pos(v)}" y1="${y-5}" x2="${pos(v)}" y2="${y+15}" stroke="var(--fg)" stroke-width="3" ${NS}/><text x="${mx+122+mw}" y="${y+11}" font-size="18">${f1(v)}</text>`;});
+   s+=`<text x="${mx+110}" y="${my+136}" font-size="16">soft</text><text x="${mx+110+mw}" y="${my+136}" text-anchor="end" font-size="16">stiff</text><text x="${mx}" y="${my+162}" font-size="16">indicative only</text>`;}
   s+=H("sx",st.sx,-maxHW-20);
   return s;
 }
@@ -1012,7 +1012,7 @@ function draw(){
   const rad=P.type==="quadratic"?`${f1(P.qt/1000)} / ${f1(P.qc/1000)} m`:P.type==="progressive"?`${f1(P.rn/1000)} / ${f1(P.rc/1000)} / ${f1(P.rt/1000)} m`:`${f1((P.type==="radial"?P.r:g.effR)/1000)} m${P.type==="spline"?" blended":""}`;
   let extra=`<span>Taper <b>${P.nw-P.tw} mm</b></span><span>Stance <b>${P.stance} mm (${(P.stance/25.4).toFixed(1)} in)</b></span><span>Setback <b>${P.setback} mm</b></span><span>Inserts <b>${g.holes.length}</b></span>`;
   if(WS==="core")extra=`<span>Blank <b>${esc(P.coreMat)}${WOOD[P.coreMat].fit?"":" "+blankTxt(P)+" mm"}</b></span><span>Core <b>${f1(P.ctn)} / ${f1(P.ctf)} / ${f1(P.ctc)} / ${f1(P.ctr)} / ${f1(P.ctt)} mm</b></span><span>Sidewall <b>${esc(P.sidewall)} ${P.swW} mm</b></span>`;
-  if(WS==="layup")extra=`<span>Flex <b>${f1(flex(P,g).mid)} / 10</b></span><span>Twist <b>${f1(flex(P,g).twist)} / 10</b></span><span>Stack at section <b>${f1(stack(P,g).total)} mm</b></span><span>Edge <b>${f1(P.edgeW)} mm</b></span>`;
+  if(WS==="layup")extra=`<span>Flex <b>${f1(flex(P,g).mid)} / 10</b></span><span>Torsional <b>${f1(flex(P,g).twist)} / 10</b></span><span>Stack at section <b>${f1(stack(P,g).total)} mm</b></span><span>Edge <b>${f1(P.edgeW)} mm</b></span>`;
   let dpi=0,needPx=0;
   if(WS==="graphics"){const b=artBox(g,P.gSide);if(b&&!b.a.std){dpi=b.a.w/(b.w/25.4);needPx=Math.ceil(b.w/25.4*150);}   // print resolution at the size the image is placed
     extra=`<span>Side <b>${esc(P.gSide)}</b></span><span>Bleed <b>${P.bleed} mm</b></span>`+(b&&!b.a.std?`<span>Print <b${dpi<150?' style="color:var(--warn)"':""}>${Math.round(dpi)} dpi${dpi<150?", too low":""}</b></span>`:"");}
