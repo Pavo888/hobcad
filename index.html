@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.05</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.06</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1775,7 +1775,8 @@ ACTIONS.gstd=()=>{ART.Base=stdFor();P.bS=stdScale();P.bX=0;P.bY=0;P.bR=0;artKeep
 /* Choosing artwork. The file is opened straight from disk (not as a data address: browsers refuse those past about 32 MB), and a big print file is
    brought down to at most 16,384 px long and re-saved as JPEG so it fits in the browser. A tall, board-shaped image is laid along the board, nose left,
    and sized to cover the print sheet (base: un-mirrored). */
-$("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const side=P.gSide,src=URL.createObjectURL(f),im=new Image();
+$("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;if(f.size>600*1048576){$("note").textContent="That file is too big. The limit is 600 MB.";return;}   // the upload script takes up to 600 MB a file
+  const side=P.gSide,src=URL.createObjectURL(f),im=new Image();
   $("note").textContent="Opening the image…";
   const done=(a,msg)=>{URL.revokeObjectURL(src);ART[side]=a;artKeep();buildPalette();draw();setTimeout(()=>$("note").textContent=msg||"",0);};
   const fail=()=>{URL.revokeObjectURL(src);$("note").textContent="That file didn't open as an image.";};
