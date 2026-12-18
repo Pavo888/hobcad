@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.09</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.11</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -167,9 +167,10 @@ function woodDefs(){const w=blankOf(P),K=10,cols=w.sym?Array.from({length:2*K+1}
     s+=`<line x1="0" y1="${i*w.w}" x2="600" y2="${i*w.w}" stroke="#7a5c33" stroke-opacity=".5" stroke-width=".8"/>`;});
   return s+`</pattern><pattern id="hard" patternUnits="userSpaceOnUse" width="600" height="20" y="10"><rect width="600" height="20" fill="#8d6238"/><path d="M0 6q150 2 300 0t300 0M40 14q120 -2 260 0t300 0" fill="none" stroke="#5e3f20" stroke-opacity=".45" stroke-width=".8"/></pattern></defs>`;}
 /* Glass and carbon. Thickness (mm) and stiffness are rough working figures for the stack total and the flex meter, to be replaced with real ones. */
-const GLASS={"Biax 23 oz":{t:.75,E:12},"Triax 23 oz":{t:.75,E:13.5},"Flax biax 350 g + UD carbon":{t:.6,E:19},"Carbon biax 300 g + UD flax":{t:.7,E:21},Custom:{t:.6,E:14}};   // 23 oz top and bottom is the weight used on the 170 Bandit. Triax is only a little stiffer than biax along the board; what it mainly adds is twist stiffness, which the meter does not show
-const FANCYGLASS=["Flax biax 350 g + UD carbon","Carbon biax 300 g + UD flax"],glassOpts=()=>Object.keys(GLASS).filter(k=>!CUSTOMER||!FANCYGLASS.includes(k));   // customer edition: only the cloths the factory is known to use
-const BANDITLAY={ctf:7,ctc:7,ctr:7,ctt:2.1};   // the 170 Bandit core as built: 2 nose, 7 under the inserts, 2.1 tail. The stock glass stays biax with no carbon: the board as built (triax bottom, edge glass, three carbon beams) rode too stiff
+const GLASS={"Biax 620 g (18 oz)":{t:.6,E:12,G:4},"Biax 660 g (19.5 oz)":{t:.63,E:12,G:4},"Biax 780 g (23 oz)":{t:.75,E:12,G:4},"Triax 620 g (18 oz)":{t:.6,E:13.5,G:8},"Triax 660 g (19.5 oz)":{t:.63,E:13.5,G:8},"Triax 780 g (23 oz)":{t:.75,E:13.5,G:8},Custom:{t:.6,E:14,G:5}};   // three weights in each weave. G is the in-plane shear stiffness that resists twist: triax has diagonal fibres, biax has none
+const GLASSOLD={"Biax 23 oz":"Biax 780 g (23 oz)","Triax 23 oz":"Triax 780 g (23 oz)","Triax 25 oz":"Triax 780 g (23 oz)","Triax 25 oz (750 g)":"Triax 780 g (23 oz)","Flax biax 350 g + UD carbon":"Triax 780 g (23 oz)","Carbon biax 300 g + UD flax":"Triax 780 g (23 oz)"};   // names from earlier versions   // 23 oz top and bottom is the weight used on the 170 Bandit. Triax is only a little stiffer than biax along the board; what it mainly adds is twist stiffness, which the meter does not show
+const glassOpts=()=>Object.keys(GLASS);
+const BANDITLAY={ctf:6.9,ctc:6.9,ctr:6.9,ctt:2.1};   // the Bandit core: 2 nose, 6.9 under the inserts (the board as built was 7), 2.1 tail. The stock glass stays biax with no carbon: the board as built (triax bottom, edge glass, three carbon beams) rode too stiff
 const CARBON={None:{},"Centre 25 mm stringer":{n:1,w:25},"Twin 25 mm stringers":{n:2,w:25},"Twin 50 mm stringers":{n:2,w:50},"Three 25 mm beams":{n:3,w:25},"Centre 100 mm band":{n:1,w:100},"Full carbon layer":{full:1}};
 /* Order price. Carbon is priced by its width in the board, per mm, up to the full layer. No payment yet. */
 const PRICE={cur:"A$",board:820,graphicTop:100,graphicBase:200,core:{"Birch / Paulownia / Poplar":100,Custom:200},mould:1600,carbonFull:400,carbonMm:1};
@@ -195,7 +196,7 @@ const ALU={rho:2.7,E:69000,yield:276,ymin:240,cte:23},PLATE_T=[3,2.5,2],plateR=t
 const EXVIEWS=[["Kit","Parts list"],["Steps","Assembly steps"],["Parts","Cut parts"],["Cassette","Cassette"],["Mould","Mould plans"],["Mould 3D","Mould in 3D"],["Board 3D","Board in 3D"]];
 function normBuild(){                                                   // older saved boards carry the old build names; the mould type follows the build method
   if(CUSTOMER){P.build=BUILDS[0];P.sidewall="Urethane";P.hard=0;P.blank=0;P.coreShift=0;P.swW=DEF.swW;P.edgeType="Standard";if(!baseOpts().includes(P.baseMat))P.baseMat=baseOpts()[0];}       // customer edition: factory order only; a saved board with ABS or hickory opens as urethane, no hickory
-  for(const k of["glassB","glassT"]){if(P[k]==="Triax 25 oz (750 g)")P[k]="Triax 23 oz";if(CUSTOMER&&FANCYGLASS.includes(P[k]))P[k]="Triax 23 oz";}
+  for(const k of["glassB","glassT"])if(GLASSOLD[P[k]])P[k]=GLASSOLD[P[k]];
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
   if(!BUILDS.includes(P.build))P.build=/vacuum/i.test(P.build)?BUILDS[2]:/^Home/.test(P.build)?BUILDS[1]:BUILDS[0];
   P.moType=P.build===BUILDS[1]?MOTYPE[1]:MOTYPE[0];
@@ -210,7 +211,7 @@ const DEF={
   nfull:55,nblunt:60,tfull:55,tblunt:60,camber:6,cset:0,crn:0,crt:0,tipr:380,tailr:430,name:"",from:"",
   /* core */ coreMat:"Poplar",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
   ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:105,cfx:105,cre:105,crx:105,flatLock:1,
-  /* layup */ baseMat:"IS 7500 sintered, clear (for printing)",baseT:1.2,baseFin:"Stone grind",edgeType:"Standard",edgeH:2,edgeW:2.2,glassB:"Biax 23 oz",glassT:"Biax 23 oz",edgeGlass:0,carbonOpt:"None",topType:"Matte",topT:1,secX:-275,
+  /* layup */ baseMat:"IS 7500 sintered, clear (for printing)",baseT:1.2,baseFin:"Stone grind",edgeType:"Standard",edgeH:2,edgeW:2.2,glassB:"Biax 780 g (23 oz)",glassT:"Biax 780 g (23 oz)",edgeGlass:0,carbonOpt:"None",topType:"Matte",topT:1,secX:-275,
   /* graphics */ gSide:"Top",tS:100,tX:0,tY:0,tR:0,bS:100,bX:0,bY:0,bR:0,bleed:5,
   /* export */ build:"HØB Custom",fmt:"DXF",ex_out:1,ex_base:1,ex_core:1,ex_sw:1,ex_top:1,ex_cprof:1,ex_camber:1,ex_spec:1,ex_mould:1,ex_cas:1,qty:1,hasMould:0,sameTop:0,sameBase:0,
   /* cassette */ casB:3,casM:40,casS:25,casPin:6,casPos:50,casStud:175,casClr:.3,casTop:1,
@@ -431,10 +432,17 @@ let FLEXREF=null;const FLEXK=6.9;                                 // set so a Ba
    The figure is the stiffness of the zone as a whole (how far it bends, so soft spots count for more than stiff ones). */
 function flexSpan(p,g,a,b){if(!(b>a)){const m=(a+b)/2;a=m-10;b=m+10;}let s=0;const N=16;for(let i=0;i<N;i++)s+=1/flexRaw(p,g,a+(b-a)*(i+.5)/N);return N/s;}
 function flexZones(p,g){return[flexSpan(p,g,-g.h,g.fc-p.cfe),flexSpan(p,g,g.fc,g.rc),flexSpan(p,g,g.rc+p.crx,g.h)];}
+/* Twist: how hard the board is to wring between the feet. Comes from the skins' shear stiffness (triax far more than biax), the core thickness and the width. Stock reads 5. Indicative only. */
+function twistRaw(p,g,x){const t=coreProfile(p,g).t(x),w=2*g.hw(Math.max(-g.h,Math.min(g.h,x))),gB=GLASS[p.glassB]||GLASS.Custom,gT=GLASS[p.glassT]||GLASS.Custom,cb=CARBON[p.carbonOpt]||{},arm=(t/2)**2;
+  return w*(blankOf(p).E/15*t**3/3+4*(gB.G*gB.t+gT.G*gT.t+(p.edgeGlass?4*.2:0))*arm)+5*.3*(cb.full?w:(cb.n||0)*(cb.w||0))*4*arm;}
+function twistSpan(p,g){let s=0;const N=16,a=g.fc,b=g.rc;for(let i=0;i<N;i++)s+=1/twistRaw(p,g,a+(b-a)*(i+.5)/N);return N/s;}
+let TWREF=null;
 function flex(p,g){                                                     // each zone is scored against the same zone of the stock board, so stock reads 5 / 5 / 5
   if(!FLEXREF)FLEXREF=flexZones(DEF,geometry(DEF));
   const z=flexZones(p,g),sc=i=>{const x=Math.log2(z[i]/FLEXREF[i]),v=x>=0?5+5*Math.tanh(1.8*x):5-4*Math.tanh(-1.8*x);return isFinite(v)?v:5;};   // eases toward 1 and 10 instead of pinning there
-  return{nose:sc(0),mid:sc(1),tail:sc(2)};}
+  if(!TWREF)TWREF=twistSpan(DEF,geometry(DEF));
+  const tx=Math.log2(twistSpan(p,g)/TWREF),tw=tx>=0?5+5*Math.tanh(1.2*tx):5-4*Math.tanh(-1.2*tx);
+  return{nose:sc(0),mid:sc(1),tail:sc(2),twist:isFinite(tw)?tw:5};}
 
 /* ───────── Mould: slot-together MDF ribs, CNC cut, no bolts ───────── */
 /* Everything that goes in the bag gets its outside corners rounded so the bag has nothing to catch on. Rounds the corners of a closed outline that pass is(pt): a true arc of radius R tangent to both sides; slots, tabs and notches are left alone. */
@@ -740,9 +748,9 @@ function drawLayup(C){
   {const fx=flex(P,g),mw=250,mx=Math.min(x0,-w-410),my=maxHW+92,pos=v=>mx+70+(v-1)/9*mw;      // flex meter: one bar each for nose, between the feet and tail
    s+=`<defs><linearGradient id="fxg"><stop offset="0" stop-color="#3f6f8f"/><stop offset=".5" stop-color="#8d8a85"/><stop offset="1" stop-color="#78a78c"/></linearGradient></defs>`;
    s+=`<text x="${mx}" y="${my-16}" font-size="22" style="fill:var(--fg)">flex ${f1(fx.mid)} / 10</text>`;
-   [["nose",fx.nose],["feet",fx.mid],["tail",fx.tail]].forEach(([l,v],i)=>{const y=my+i*30;
+   [["nose",fx.nose],["feet",fx.mid],["tail",fx.tail],["twist",fx.twist]].forEach(([l,v],i)=>{const y=my+i*30;
      s+=`<text x="${mx}" y="${y+11}" font-size="18">${l}</text><rect x="${mx+70}" y="${y}" width="${mw}" height="10" fill="url(#fxg)"/><line x1="${pos(v)}" y1="${y-5}" x2="${pos(v)}" y2="${y+15}" stroke="var(--fg)" stroke-width="3" ${NS}/><text x="${mx+82+mw}" y="${y+11}" font-size="18">${f1(v)}</text>`;});
-   s+=`<text x="${mx+70}" y="${my+106}" font-size="16">soft</text><text x="${mx+70+mw}" y="${my+106}" text-anchor="end" font-size="16">stiff</text><text x="${mx}" y="${my+132}" font-size="16">indicative only</text>`;}
+   s+=`<text x="${mx+70}" y="${my+136}" font-size="16">soft</text><text x="${mx+70+mw}" y="${my+136}" text-anchor="end" font-size="16">stiff</text><text x="${mx}" y="${my+162}" font-size="16">indicative only</text>`;}
   s+=H("sx",st.sx,-maxHW-20);
   return s;
 }
@@ -1004,7 +1012,7 @@ function draw(){
   const rad=P.type==="quadratic"?`${f1(P.qt/1000)} / ${f1(P.qc/1000)} m`:P.type==="progressive"?`${f1(P.rn/1000)} / ${f1(P.rc/1000)} / ${f1(P.rt/1000)} m`:`${f1((P.type==="radial"?P.r:g.effR)/1000)} m${P.type==="spline"?" blended":""}`;
   let extra=`<span>Taper <b>${P.nw-P.tw} mm</b></span><span>Stance <b>${P.stance} mm (${(P.stance/25.4).toFixed(1)} in)</b></span><span>Setback <b>${P.setback} mm</b></span><span>Inserts <b>${g.holes.length}</b></span>`;
   if(WS==="core")extra=`<span>Blank <b>${esc(P.coreMat)}${WOOD[P.coreMat].fit?"":" "+blankTxt(P)+" mm"}</b></span><span>Core <b>${f1(P.ctn)} / ${f1(P.ctf)} / ${f1(P.ctc)} / ${f1(P.ctr)} / ${f1(P.ctt)} mm</b></span><span>Sidewall <b>${esc(P.sidewall)} ${P.swW} mm</b></span>`;
-  if(WS==="layup")extra=`<span>Flex <b>${f1(flex(P,g).mid)} / 10</b></span><span>Stack at section <b>${f1(stack(P,g).total)} mm</b></span><span>Edge <b>${f1(P.edgeW)} mm</b></span>`;
+  if(WS==="layup")extra=`<span>Flex <b>${f1(flex(P,g).mid)} / 10</b></span><span>Twist <b>${f1(flex(P,g).twist)} / 10</b></span><span>Stack at section <b>${f1(stack(P,g).total)} mm</b></span><span>Edge <b>${f1(P.edgeW)} mm</b></span>`;
   let dpi=0,needPx=0;
   if(WS==="graphics"){const b=artBox(g,P.gSide);if(b&&!b.a.std){dpi=b.a.w/(b.w/25.4);needPx=Math.ceil(b.w/25.4*150);}   // print resolution at the size the image is placed
     extra=`<span>Side <b>${esc(P.gSide)}</b></span><span>Bleed <b>${P.bleed} mm</b></span>`+(b&&!b.a.std?`<span>Print <b${dpi<150?' style="color:var(--warn)"':""}>${Math.round(dpi)} dpi${dpi<150?", too low":""}</b></span>`:"");}
@@ -1906,7 +1914,7 @@ fillShapes();$("bname").value=P.name;setWS("design");
 /* The board the app opens on is a stock board, so it wears the HØB base. Given once per browser: after that, removing it sticks. */
 /* Customer edition, once per browser: a Bandit already open from an earlier version picks up the Bandit core. */
 const banditOnce=()=>{if(!CUSTOMER)return;let seen=1;try{seen=localStorage.getItem("hobcad.bandittop");localStorage.setItem("hobcad.bandittop","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&P.coreMat==="Poplar")P.coreMat=BANDITCORE;};
-const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.banditlay");localStorage.setItem("hobcad.banditlay","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&Object.keys(BANDITLAY).every(k=>P[k]===DEF[k]))Object.assign(P,BANDITLAY);};
+const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.banditlay2");localStorage.setItem("hobcad.banditlay2","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&["ctf","ctc","ctr"].every(k=>P[k]===6.8||P[k]===7)&&(P.ctt===2||P.ctt===2.1))Object.assign(P,BANDITLAY);};
 const stdOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.stdbase");localStorage.setItem("hobcad.stdbase","1");}catch(e){seen=0;}if(!seen&&!ART.Top&&!ART.Base&&!P.name){ART.Base=STDBASE;artKeep();}};
 artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();banditOnce();banditLayOnce();buildPalette();draw();}).catch(()=>{stdOnce();banditOnce();banditLayOnce();buildPalette();draw();});
 if(window.claude&&window.claude.use)dlAsked=Promise.resolve(window.claude.use("downloads")).then(d=>{downloads=d;}).catch(()=>{});
