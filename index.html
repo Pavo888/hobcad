@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.08</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.09</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -167,7 +167,9 @@ function woodDefs(){const w=blankOf(P),K=10,cols=w.sym?Array.from({length:2*K+1}
     s+=`<line x1="0" y1="${i*w.w}" x2="600" y2="${i*w.w}" stroke="#7a5c33" stroke-opacity=".5" stroke-width=".8"/>`;});
   return s+`</pattern><pattern id="hard" patternUnits="userSpaceOnUse" width="600" height="20" y="10"><rect width="600" height="20" fill="#8d6238"/><path d="M0 6q150 2 300 0t300 0M40 14q120 -2 260 0t300 0" fill="none" stroke="#5e3f20" stroke-opacity=".45" stroke-width=".8"/></pattern></defs>`;}
 /* Glass and carbon. Thickness (mm) and stiffness are rough working figures for the stack total and the flex meter, to be replaced with real ones. */
-const GLASS={"Biax 23 oz":{t:.75,E:12},"Triax 23 oz":{t:.75,E:17},"Triax 25 oz (750 g)":{t:.8,E:17},"Flax biax 350 g + UD carbon":{t:.6,E:19},"Carbon biax 300 g + UD flax":{t:.7,E:21},Custom:{t:.6,E:14}};   // 23 oz top and bottom is the weight used on the 170 Bandit
+const GLASS={"Biax 23 oz":{t:.75,E:12},"Triax 23 oz":{t:.75,E:13.5},"Flax biax 350 g + UD carbon":{t:.6,E:19},"Carbon biax 300 g + UD flax":{t:.7,E:21},Custom:{t:.6,E:14}};   // 23 oz top and bottom is the weight used on the 170 Bandit. Triax is only a little stiffer than biax along the board; what it mainly adds is twist stiffness, which the meter does not show
+const FANCYGLASS=["Flax biax 350 g + UD carbon","Carbon biax 300 g + UD flax"],glassOpts=()=>Object.keys(GLASS).filter(k=>!CUSTOMER||!FANCYGLASS.includes(k));   // customer edition: only the cloths the factory is known to use
+const BANDITLAY={ctf:7,ctc:7,ctr:7,ctt:2.1};   // the 170 Bandit core as built: 2 nose, 7 under the inserts, 2.1 tail. The stock glass stays biax with no carbon: the board as built (triax bottom, edge glass, three carbon beams) rode too stiff
 const CARBON={None:{},"Centre 25 mm stringer":{n:1,w:25},"Twin 25 mm stringers":{n:2,w:25},"Twin 50 mm stringers":{n:2,w:50},"Three 25 mm beams":{n:3,w:25},"Centre 100 mm band":{n:1,w:100},"Full carbon layer":{full:1}};
 /* Order price. Carbon is priced by its width in the board, per mm, up to the full layer. No payment yet. */
 const PRICE={cur:"A$",board:820,graphicTop:100,graphicBase:200,core:{"Birch / Paulownia / Poplar":100,Custom:200},mould:1600,carbonFull:400,carbonMm:1};
@@ -193,6 +195,7 @@ const ALU={rho:2.7,E:69000,yield:276,ymin:240,cte:23},PLATE_T=[3,2.5,2],plateR=t
 const EXVIEWS=[["Kit","Parts list"],["Steps","Assembly steps"],["Parts","Cut parts"],["Cassette","Cassette"],["Mould","Mould plans"],["Mould 3D","Mould in 3D"],["Board 3D","Board in 3D"]];
 function normBuild(){                                                   // older saved boards carry the old build names; the mould type follows the build method
   if(CUSTOMER){P.build=BUILDS[0];P.sidewall="Urethane";P.hard=0;P.blank=0;P.coreShift=0;P.swW=DEF.swW;P.edgeType="Standard";if(!baseOpts().includes(P.baseMat))P.baseMat=baseOpts()[0];}       // customer edition: factory order only; a saved board with ABS or hickory opens as urethane, no hickory
+  for(const k of["glassB","glassT"]){if(P[k]==="Triax 25 oz (750 g)")P[k]="Triax 23 oz";if(CUSTOMER&&FANCYGLASS.includes(P[k]))P[k]="Triax 23 oz";}
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
   if(!BUILDS.includes(P.build))P.build=/vacuum/i.test(P.build)?BUILDS[2]:/^Home/.test(P.build)?BUILDS[1]:BUILDS[0];
   P.moType=P.build===BUILDS[1]?MOTYPE[1]:MOTYPE[0];
@@ -217,8 +220,8 @@ const PRESETS={
   t155:{...DEF,nl:180,rl:1200,tl:180,nw:296,tw:296,type:"radial",r:8200,bias:0,stance:540,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:40,crt:40,tipr:510,tailr:510,coreMat:"Poplar"},
   pow:{...DEF,nl:230,rl:1200,tl:166,nw:316,tw:300,type:"progressive",rn:7000,rc:8200,rt:9500,bias:-55,stance:540,setback:40,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:6,cset:0,crn:70,crt:45,tipr:640,tailr:350,coreMat:"Birch / Paulownia / Poplar",ctt:2.2},
   f163:{...DEF,nl:236,rl:1240,tl:171,nw:319,tw:303,type:"progressive",rn:7200,rc:8500,rt:9800,bias:-56,stance:560,setback:40,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:6,cset:0,crn:70,crt:45,tipr:660,tailr:360,coreMat:"Birch / Paulownia / Poplar",ctt:2.2},
-  bandit:{...DEF,nl:215,rl:1405,tl:96,nw:335,tw:325,type:"progressive",rn:7700,rc:9400,rt:10000,bias:-56,stance:540,setback:35,rows:6,space:20,nfull:100,nblunt:34,tfull:48,tblunt:94,camber:9,cset:0,crn:70,crt:50,tipr:680,tailr:310,coreMat:BANDITCORE,from:"bandit"},
-  b160:{...DEF,nl:201,rl:1315,tl:90,nw:320,tw:310,type:"progressive",rn:7200,rc:8800,rt:9400,bias:-54,stance:510,setback:35,rows:6,space:20,nfull:100,nblunt:34,tfull:48,tblunt:94,camber:8,cset:0,crn:65,crt:45,tipr:630,tailr:290,coreMat:BANDITCORE,from:"b160"}
+  bandit:{...DEF,nl:215,rl:1405,tl:96,nw:335,tw:325,type:"progressive",rn:7700,rc:9400,rt:10000,bias:-56,stance:540,setback:35,rows:6,space:20,nfull:100,nblunt:34,tfull:48,tblunt:94,camber:9,cset:0,crn:70,crt:50,tipr:680,tailr:310,coreMat:BANDITCORE,...BANDITLAY,from:"bandit"},
+  b160:{...DEF,nl:201,rl:1315,tl:90,nw:320,tw:310,type:"progressive",rn:7200,rc:8800,rt:9400,bias:-54,stance:510,setback:35,rows:6,space:20,nfull:100,nblunt:34,tfull:48,tblunt:94,camber:8,cset:0,crn:65,crt:45,tipr:630,tailr:290,coreMat:BANDITCORE,...BANDITLAY,from:"b160"}
 };
 /* A palette item is a slider row [key,label,min,max,step,group], or {sel}, {chk}, {btn}, {txt}. */
 const SECTIONS={
@@ -240,7 +243,7 @@ const SECTIONS={
  layup:[
   {t:"Base",items:[{sel:["baseMat","Material",()=>baseOpts()]},["baseT","Thickness",.5,2,.1,"basecustom"]]},
   {t:"Edges",grp:"full",items:[{sel:["edgeType","Type",VALID.edgeType]},["edgeH","Height",.5,3,.1,"edgecustom"],["edgeW","Width",.5,3,.1,"edgecustom"]]},
-  {t:"Glass and carbon",items:[{sel:["glassB","Bottom glass",Object.keys(GLASS)]},{chk:["edgeGlass","6 oz inside-edge glass, bottom"]},{sel:["glassT","Top glass",Object.keys(GLASS)]},{sel:["carbonOpt","Carbon",Object.keys(CARBON)]}]},
+  {t:"Glass and carbon",items:[{sel:["glassB","Bottom glass",()=>glassOpts()]},{chk:["edgeGlass","6 oz inside-edge glass, bottom"]},{sel:["glassT","Top glass",()=>glassOpts()]},{sel:["carbonOpt","Carbon",Object.keys(CARBON)]}]},
   {t:"Topsheet",items:[{sel:["topType","Finish",VALID.topType]}]},
   {t:"Section",items:[["secX","Section at",-900,900,5]]}],
  graphics:[
@@ -420,7 +423,7 @@ function stack(p,g){                                                    // layer
   return{sx,L,total:L.reduce((a,q)=>a+q[1],0),half:g.hw(sx)};
 }
 
-/* Indicative flex: bending stiffness of the sandwich (core, glass skins, carbon) in three zones, scored so the stock 161 with biax top and bottom is 5 and the 170 Bandit layup (triax bottom, edge glass, three carbon beams, 7 mm core) lands near 10. Two anchor points only. */
+/* Indicative flex: bending stiffness of the sandwich (core, glass skins, carbon) in three zones, scored so the stock 161 with biax top and bottom is 5 and the 170 Bandit layup (triax bottom, edge glass, three carbon beams, 7 mm core) reads about 8 to 9 under the feet. Indicative only. */
 function flexRaw(p,g,x){const t=coreProfile(p,g).t(x),w=2*g.hw(Math.max(-g.h,Math.min(g.h,x))),gB=GLASS[p.glassB]||GLASS.Custom,gT=GLASS[p.glassT]||GLASS.Custom,cb=CARBON[p.carbonOpt]||{},arm=(t/2)**2;
   return w*(blankOf(p).E*t**3/12+(gB.E*gB.t+gT.E*gT.t+(p.edgeGlass?12*.2:0))*arm)+110*.3*(cb.full?w:(cb.n||0)*(cb.w||0))*arm;}
 let FLEXREF=null;const FLEXK=6.9;                                 // set so a Bandit-style build (7 mm under the feet, triax bottom, edge glass, three carbon beams) reads 10
@@ -1903,8 +1906,9 @@ fillShapes();$("bname").value=P.name;setWS("design");
 /* The board the app opens on is a stock board, so it wears the HØB base. Given once per browser: after that, removing it sticks. */
 /* Customer edition, once per browser: a Bandit already open from an earlier version picks up the Bandit core. */
 const banditOnce=()=>{if(!CUSTOMER)return;let seen=1;try{seen=localStorage.getItem("hobcad.bandittop");localStorage.setItem("hobcad.bandittop","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&P.coreMat==="Poplar")P.coreMat=BANDITCORE;};
+const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.banditlay");localStorage.setItem("hobcad.banditlay","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&Object.keys(BANDITLAY).every(k=>P[k]===DEF[k]))Object.assign(P,BANDITLAY);};
 const stdOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.stdbase");localStorage.setItem("hobcad.stdbase","1");}catch(e){seen=0;}if(!seen&&!ART.Top&&!ART.Base&&!P.name){ART.Base=STDBASE;artKeep();}};
-artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();banditOnce();buildPalette();draw();}).catch(()=>{stdOnce();banditOnce();buildPalette();draw();});
+artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();banditOnce();banditLayOnce();buildPalette();draw();}).catch(()=>{stdOnce();banditOnce();banditLayOnce();buildPalette();draw();});
 if(window.claude&&window.claude.use)dlAsked=Promise.resolve(window.claude.use("downloads")).then(d=>{downloads=d;}).catch(()=>{});
 </script>
 
