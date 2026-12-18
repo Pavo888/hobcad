@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.04</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.05</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -192,7 +192,7 @@ const BUILDS=["HØB Custom","Home build press","Home build vacuum bag"],isHP=p=>
 const ALU={rho:2.7,E:69000,yield:276,ymin:240,cte:23},PLATE_T=[3,2.5,2],plateR=t=>t*ALU.E/(2*ALU.ymin),plateT=p=>{const k=Math.min(p.tipr,p.tailr);return PLATE_T.find(t=>k>=plateR(t))||2;};   // the plate is the thickest of 3, 2.5 or 2 mm that still springs back flat from the tightest kick: surface stress t·E/2R kept at or under the guaranteed minimum yield of 6061-T6 (240 MPa; typical is 276)                           // 6061-T6 handbook figures: g/cm3, MPa, MPa, µm/m/K
 const EXVIEWS=[["Kit","Parts list"],["Steps","Assembly steps"],["Parts","Cut parts"],["Cassette","Cassette"],["Mould","Mould plans"],["Mould 3D","Mould in 3D"],["Board 3D","Board in 3D"]];
 function normBuild(){                                                   // older saved boards carry the old build names; the mould type follows the build method
-  if(CUSTOMER){P.build=BUILDS[0];P.sidewall="Urethane";P.hard=0;P.edgeType="Standard";if(!baseOpts().includes(P.baseMat))P.baseMat=baseOpts()[0];}       // customer edition: factory order only; a saved board with ABS or hickory opens as urethane, no hickory
+  if(CUSTOMER){P.build=BUILDS[0];P.sidewall="Urethane";P.hard=0;P.blank=0;P.coreShift=0;P.edgeType="Standard";if(!baseOpts().includes(P.baseMat))P.baseMat=baseOpts()[0];}       // customer edition: factory order only; a saved board with ABS or hickory opens as urethane, no hickory
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
   if(!BUILDS.includes(P.build))P.build=/vacuum/i.test(P.build)?BUILDS[2]:/^Home/.test(P.build)?BUILDS[1]:BUILDS[0];
   P.moType=P.build===BUILDS[1]?MOTYPE[1]:MOTYPE[0];
@@ -233,7 +233,7 @@ const SECTIONS={
  core:[
   {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]],"full"]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1],
     {sel:["coreMat","Core",()=>coreOpts(P)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers","full"]},
-    {chk:["blank","Show blank"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
+    {chk:["blank","Show blank","full"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
     ["nsp","Nose spacer",30,300,5,"abs"],["tsp","Tail spacer",30,300,5,"abs"],{btn:["abstpl","Download glue-up template (PDF)",0,"abs"]},{txt:"Full-size template for gluing the ABS strips and the nose and tail spacer pieces to the core, with the four pin holes marked. One PDF with a full-length page and A4 tiles. Print at 100 %.",grp:"abs"}]},
   {t:"Core profile",items:[["ctn","Nose",2,7,.1],["cfe","Front entry",20,400,5],["ctf","Front stance",2,7,.1],["cfx","Front exit",20,400,5],["ctc","Centre",2,7,.1],
     ["cre","Rear entry",20,400,5],["ctr","Rear stance",2,7,.1],["crx","Rear exit",20,400,5],["ctt","Tail",2,7,.1],{chk:["flatLock","Flats centred on stance"]}]}],
