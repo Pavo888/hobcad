@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.18</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.20</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -354,9 +354,9 @@ function geometry(p){
     const x0=sign*h,y0=hw(x0),e=0.5,sl=(hw(x0)-hw(x0-sign*e))/e;       // width gained per mm moving outward, same sense at nose and tail
     const tl=Math.hypot(1,sl),d=len*full/100;
     const p1=[x0+sign*d/tl,y0+sl*d/tl],tip=x0+sign*len,p2=[tip,y0*blunt/100],p3=[tip,0],pts=[];
-    for(let i=1;i<=28;i++){const t=i/28,u=1-t;
-      pts.push([u*u*u*x0+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*y0+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}
-    return{pts,p1,p2};
+    const B=t=>{const u=1-t;return[u*u*u*x0+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*y0+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];};
+    for(let i=1;i<=28;i++)pts.push(B(i/28));
+    return{pts,p1,p2,y0,hf:B(1/3),hb:B(2/3)};                          // hf, hb: the points on the edge that fullness and bluntness pull hardest, where their handles sit
   }
   const ne=end(-1,p.nl,p.nfull,p.nblunt),te=end(1,p.tl,p.tfull,p.tblunt),nose=ne.pts,tail=te.pts;
   const top=[...nose.slice().reverse(),...side,...tail];               // nose tip → tail tip, +y edge
@@ -688,9 +688,10 @@ function drawDesign(C){
   s+=`<text x="${g.X0}" y="${py(g.noseH)-16}" font-size="24">tip ${f1(g.noseH)} mm</text><text x="${g.X1}" y="${py(g.tailH)-16}" text-anchor="end" font-size="24">tip ${f1(g.tailH)} mm</text>`;
   s+=`<text x="${g.cs}" y="${py(P.camber)-(P.camber>=0?16:-34)}" text-anchor="middle" font-size="24">camber ${P.camber}</text>`;
   s+=`<text x="${x1}" y="${profY+46}" text-anchor="end" font-size="24">pressed length ${Math.round(g.pressed)}, material ${Math.round(g.length)}</text>`;
-  /* drag handles: round = size and position, square = curve shape */
-  s+=H("nf",g.ne.p1[0],g.ne.p1[1],1)+H("tf",g.te.p1[0],g.te.p1[1],1)+H("nt",x0,0)+H("tt",x1,0)+H("nb",g.ne.p2[0],g.ne.p2[1],1)+H("tb",g.te.p2[0],g.te.p2[1],1);
-  s+=H("nc",-h,-P.nw/2)+H("tc",h,-P.tw/2)+(g.spl?g.spl.N.slice(1,-1).map(q=>H(q[3],q[0],-q[1]/2)).join(""):H("ws",g.waistX,-g.waist/2))+H("fs",g.fc,62)+H("rs",g.rc,62)+H("sc",P.setback,62);
+  /* drag handles: round = size and position, square = curve shape. Fullness and bluntness sit on the board edge itself. Every edge handle is drawn on both edges (H2); either one does the same job. Stance and setback sit on the centreline */
+  const H2=(id,x,y)=>H(id,x,y)+H(id,x,-y);
+  s+=H2("nf",g.ne.hf[0],g.ne.hf[1])+H2("tf",g.te.hf[0],g.te.hf[1])+H("nt",x0,0)+H("tt",x1,0)+H2("nb",g.ne.hb[0],g.ne.hb[1])+H2("tb",g.te.hb[0],g.te.hb[1]);
+  s+=H2("nc",-h,-P.nw/2)+H2("tc",h,-P.tw/2)+(g.spl?g.spl.N.slice(1,-1).map(q=>H2(q[3],q[0],-q[1]/2)).join(""):H2("ws",g.waistX,-g.waist/2))+H("fs",g.fc,0)+H("rs",g.rc,0)+H("sc",P.setback,0);
   s+=H("nr",g.xa,profY,1)+H("tr",g.xb,profY,1)+H("cb",g.cs,py(P.camber))+H("nk",g.X0,py(g.noseH))+H("tk",g.X1,py(g.tailH));
   return s;
 }
@@ -1009,8 +1010,8 @@ function draw(){
     for(let gy=Math.ceil(planTop/step)*step;gy<yb;gy+=step)if(gy&&gy>planTop+20/s0)s+=`<text x="${vx+4/s0}" y="${gy-3/s0}" font-size="${fs}">${-gy}</text>`;
   }
   const sc=($("view").clientWidth||900)/vw,hr=6.5/sc,hit=20/sc,on=drag?drag.id:"";
-  const H=(id,x,y,sq)=>`<g class="h${on===id?" on":""}" data-h="${id}"><circle cx="${x}" cy="${y}" r="${hit}" fill="transparent"/>`+
-    (sq?`<rect x="${x-hr*.85}" y="${y-hr*.85}" width="${hr*1.7}" height="${hr*1.7}"`:`<circle cx="${x}" cy="${y}" r="${hr}"`)+
+  const H=(id,x,y,sq,k=1)=>`<g class="h${on===id?" on":""}" data-h="${id}"><circle cx="${x}" cy="${y}" r="${hit}" fill="transparent"/>`+
+    (sq?`<rect x="${x-hr*.85}" y="${y-hr*.85}" width="${hr*1.7}" height="${hr*1.7}"`:`<circle cx="${x}" cy="${y}" r="${hr*k}"`)+
     ` fill="${on===id?"var(--fg)":"var(--accent)"}" stroke="var(--bg)" stroke-width="1.5" ${NS}/></g>`;
   s+=WSDRAW[WS]({g,h,x0,x1,vx,vw,pad,planTop,vh,profY,maxHW,atLimit,H,grid:GRID,M:MO,C:CA,KIT});
   const v=$("view");v.setAttribute("viewBox",`${vx} ${planTop} ${vw} ${vh}`);v.innerHTML=s;$("zfit").classList.toggle("on",Z.k===1);
@@ -1866,10 +1867,10 @@ function apply(id,x,y){
     case"fs":P.stance=snap(2*(P.setback-x),400,700,5);break;            // feet are linked: either one sets stance width, mirrored about the stance centre
     case"rs":P.stance=snap(2*(x-P.setback),400,700,5);break;
     case"sc":P.setback=snap(x,-100,100,5);break;                       // the centre handle slides the pair for setback
-    case"nf":P.nfull=snap((-h-x)/P.nl*100,10,100);break;
-    case"tf":P.tfull=snap((x-h)/P.tl*100,10,100);break;
-    case"nb":P.nblunt=snap(Math.abs(y)/(P.nw/2)*100,0,100);break;
-    case"tb":P.tblunt=snap(Math.abs(y)/(P.tw/2)*100,0,100);break;
+    /* fullness and bluntness handles ride on the edge (a third and two thirds of the way round the tip curve): work back from where the pointer is to the value that puts the edge there */
+    case"nf":case"tf":{const n=id==="nf",sg=n?-1:1,L=n?P.nl:P.tl,k=n?"nfull":"tfull",e=geometry(P)[n?"ne":"te"],a=sg*h,p1=(27*x-8*a-7*(a+sg*L))/12;
+      P[k]=snap(sg*(p1-a)*P[k]/Math.abs(e.p1[0]-a),10,100);break;}
+    case"nb":case"tb":{const n=id==="nb",e=geometry(P)[n?"ne":"te"];P[n?"nblunt":"tblunt"]=snap((27*Math.abs(y)-e.y0-6*e.p1[1])/12/e.y0*100,0,100);break;}
     case"cb":if(drag.axis==="x")P.cset=snap(x-(P.follow?P.setback:0),-300,300,5);else{if(drag.c0===undefined){drag.c0=P.camber;drag.y0=y;}P.camber=snap(drag.c0+(drag.y0-y)/4,-5,10);}break;   // camber is only a few millimetres, so the handle moves a quarter as far as the pointer
     case"nk":P.tipr=snap(kickFor(P.nl,P.crn,Math.max(2,zOf(y)),kickLo(P.nl,P.crn)),250,5000,10);break;
     case"tk":P.tailr=snap(kickFor(P.tl,P.crt,Math.max(2,zOf(y)),kickLo(P.tl,P.crt)),250,5000,10);break;
