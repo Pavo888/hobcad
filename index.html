@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.14</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.15</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1926,6 +1926,12 @@ const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.bandit
 const stdOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.stdbase");localStorage.setItem("hobcad.stdbase","1");}catch(e){seen=0;}if(!seen&&!ART.Top&&!ART.Base&&!P.name){ART.Base=STDBASE;artKeep();}};
 /* The HØB top, once per browser: an unnamed board already open with a plain black top and no artwork of its own picks it up. After that, removing it sticks. */
 const topOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.stdtop");localStorage.setItem("hobcad.stdtop","1");}catch(e){seen=0;}if(!seen&&!ART.Top&&!custArt("Base")&&!P.name){ART.Top=stdTopFor();topHome();artKeep();}};
+/* A link can name the stock board to open on, e.g. ?board=bandit, ?board=twin-155, ?board=freeride&size=163. The shop's Design board button uses it. The first size listed is the one a bare name opens. */
+const LINKBOARD={twin:[["160","t160"],["155","t155"]],freeride:[["158","pow"],["163","f163"]],bandit:[["170","bandit"],["160","b160"]]};
+{const q=new URLSearchParams(location.search),b=(q.get("board")||"").toLowerCase(),fam=Object.keys(LINKBOARD).find(f=>b.includes(f));
+  if(fam){const n=((b+" "+(q.get("size")||"")).match(/1[5-7]\d/)||[])[0],k=(LINKBOARD[fam].find(e=>e[0]===n)||LINKBOARD[fam][0])[1];
+    loadDesign(PRESETS[k],"");stdLook(k);artKeep();q.delete("board");q.delete("size");
+    try{const r=q.toString();history.replaceState(null,"",location.pathname+(r?"?"+r:"")+location.hash);}catch(e){}}}
 artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();topOnce();banditOnce();banditLayOnce();buildPalette();draw();}).catch(()=>{stdOnce();topOnce();banditOnce();banditLayOnce();buildPalette();draw();});
 if(window.claude&&window.claude.use)dlAsked=Promise.resolve(window.claude.use("downloads")).then(d=>{downloads=d;}).catch(()=>{});
 </script>
