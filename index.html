@@ -36,7 +36,7 @@ button,select{font:500 12.5px var(--sans);color:var(--fg);background:var(--raise
 button:hover{border-color:var(--muted)}
 button.go{background:var(--brand);color:var(--accent-ink);border-color:var(--brand);font-weight:600}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.note{font-size:12.5px;color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted)}.cost{position:relative;font-size:12.5px;line-height:1.4;background:var(--raise);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:7px 34px 7px 10px}.cost[hidden]{display:none}.cost button{position:absolute;top:2px;right:2px;border:0;background:none;color:var(--muted);font-size:16px;line-height:1;padding:6px 8px;cursor:pointer}
 .note:empty{display:none}
 .top .sp{flex:1}
 .file{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0}
@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.15</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.17</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -140,6 +140,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
   <main class="work">
     <section class="stage">
       <div class="draw"><svg id="view" role="img" aria-label="Board drawing"></svg><div class="warn" id="warn"></div><div class="zoom"><button id="zgrid" type="button">Grid</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zfit" type="button">Fit</button></div></div>
+      <div class="cost" id="cost" role="status" hidden><span id="costTxt"></span><button id="costX" type="button" aria-label="Close this notice">×</button></div>
       <div class="note" id="note"></div>
     </section>
     <aside class="palette" id="palette"></aside>
@@ -175,13 +176,22 @@ const CARBON={None:{},"Centre 25 mm stringer":{n:1,w:25},"Twin 25 mm stringers":
 /* Order price. Carbon is priced by its width in the board, per mm, up to the full layer. No payment yet. */
 const PRICE={cur:"A$",board:820,graphicTop:100,graphicBase:200,core:{"Birch / Paulownia / Poplar":100,Custom:200},mould:1600,carbonFull:400,carbonMm:1};
 /* A custom graphic is charged once per design, like the mould: on a repeat order only if that graphic has changed. Black top sheet and the standard base carry no line. */
-/* Stock boards whose mould is already made: no mould charge while the shape is untouched. Shape = everything on the Design page except the insert rows and spacing. */
+/* Stock boards whose mould is already made: no mould charge while the shape is untouched. Shape = everything on the Design page (insert rows and spacing live on Core and never count). */
 const BANDITS=["bandit","b160"],MOULDMADE=()=>CUSTOMER?Object.keys(PRESETS):BANDITS,   // customer edition: every stock shape orders without a mould charge while its shape is untouched
   shapeIs=(p,n)=>{const q=PRESETS[n];return SHAPEKEYS.every(k=>p[k]===q[k])&&(p.type!=="radial"||p.r===q.r)&&(p.type!=="quadratic"||(p.qt===q.qt&&p.qc===q.qc));},banditShape=p=>BANDITS.some(n=>shapeIs(p,n)),SHAPEKEYS="nl rl tl nw tw type rn rc rt bias stance setback follow nfull nblunt tfull tblunt camber cset crn crt tipr tailr".split(" ");
 const stockMould=p=>MOULDMADE().some(n=>shapeIs(p,n)),hasM=p=>!!p.hasMould||stockMould(p);
 const newArt=p=>({top:custArt("Top")&&!(hasM(p)&&p.sameTop),base:custArt("Base")&&!(hasM(p)&&p.sameBase)});
 function priceOf(p){const L=[["Board",PRICE.board]],k=PRICE.core[p.coreMat]||0;if(k)L.push(["Core, "+p.coreMat,k]);if(!hasM(p))L.push(["Mould, one-off",PRICE.mould]);const cb=CARBON[p.carbonOpt]||{},c=cb.full?PRICE.carbonFull:(cb.n||0)*(cb.w||0)*PRICE.carbonMm;if(c)L.push(["Carbon, "+p.carbonOpt,c]);const gr=newArt(p);if(gr.top)L.push(["Top sheet graphic",PRICE.graphicTop]);if(gr.base)L.push(["Base graphic",PRICE.graphicBase]);return{lines:L,total:L.reduce((s,l)=>s+l[1],0)};}
 const money=v=>PRICE.cur+v.toLocaleString("en-US");
+/* Cost notice: one quiet line under the drawing the first time a stock shape is changed (new mould) or own artwork is added. Insert rows are not part of the shape, so they never raise it. Closed with the cross; comes back after a return to stock. */
+const COST={stock:null,s:0,g:0};
+function costNote(){const el=$("cost");if(!el)return;if(!isHP(P)){COST.stock=null;COST.s=COST.g=0;el.hidden=true;return;}
+  const st=Object.keys(PRESETS).some(n=>shapeIs(P,n)),gr=newArt(P);
+  if(st||hasM(P))COST.s=0;else if(COST.stock===true)COST.s=1;COST.stock=st;if(!gr.top&&!gr.base)COST.g=0;
+  const t=[];if(COST.s)t.push("A changed shape needs a new mould: "+money(PRICE.mould)+" once per design, not charged again on repeat orders of the same design.");
+  if(COST.g)t.push("Your own graphics add to the price: top sheet "+money(PRICE.graphicTop)+", base "+money(PRICE.graphicBase)+".");
+  if(t.length)t.push(COST.s?"Carbon, core and graphics options are itemised with the price in Export.":"The full price is itemised in Export.");
+  $("costTxt").textContent=t.join(" ");el.hidden=!t.length;}
 const BASES={"IS 7500 sintered, clear (for printing)":1.2,"IS 7200 sintered, black":1.2,"IS 6000 clear, 0.8 mm":.8,"Custom":0},baseTh=p=>BASES[p.baseMat]||p.baseT;   // thickness comes with the material; only Custom lets you set it
 const baseOpts=()=>Object.keys(BASES).slice(0,CUSTOMER?2:9);   // customer edition: the clear printing base or the black one only
 const SHEETS={"2440 × 1220":[2440,1220],"2500 × 1250":[2500,1250],"3050 × 1220":[3050,1220]};
@@ -230,11 +240,11 @@ const SECTIONS={
   {t:"Board",items:[["nl","Nose length",60,400,1],["rl","Running length",800,2100,5],["tl","Tail length",60,400,1],["nw","Nose width",240,340,1],["tw","Tail width",240,340,1]]},
   {t:"Sidecut",items:[{sel:["type","Type",[["radial","Radial"],["quadratic","Quadratic"],["progressive","Progressive"]]]},
     ["r","Radius",4000,30000,100,"radial"],["qt","Tip and tail",4000,30000,100,"quad"],["qc","Between feet",4000,30000,100,"quad"],["rn","Nose",4000,30000,100,"prog"],["rc","Centre",4000,30000,100,"prog"],["rt","Tail",4000,30000,100,"prog"],["bias","Waist offset",-200,200,1]]},
-  {t:"Stance and inserts",items:[["stance","Stance width",400,700,5],["setback","Setback",-100,100,5],["rows","Insert rows",1,8,1],{sel:["space","Row spacing",[[20,"20 mm"],[40,"40 mm"]]]},
-    {chk:["follow","Waist and camber follow stance"]},{chk:["mirror","Rear mirrors front"]},["rrows","Rear rows",1,8,1,"rear"],{sel:["rspace","Rear spacing",[[20,"20 mm"],[40,"40 mm"]],"rear"]}]},
+  {t:"Stance",items:[["stance","Stance width",400,700,5],["setback","Setback",-100,100,5],{chk:["follow","Waist and camber follow stance"]}]},
   {t:"Nose and tail shape",items:[["nfull","Nose fullness",10,100,1],["nblunt","Nose bluntness",0,100,1],["tfull","Tail fullness",10,100,1],["tblunt","Tail bluntness",0,100,1]]},
   {t:"Camber",items:[["camber","Camber height",-5,10,1],["cset","Camber shift",-300,300,5],["crn","Nose early rise",0,200,5],["crt","Tail early rise",0,150,5],["tipr","Nose kick",250,5000,10],["tailr","Tail kick",250,5000,10]]}],
  core:[
+  {t:"Inserts",items:[["rows","Insert rows",1,8,1],{sel:["space","Row spacing",[[20,"20 mm"],[40,"40 mm"]]]},{chk:["mirror","Rear mirrors front"]},["rrows","Rear rows",1,8,1,"rear"],{sel:["rspace","Rear spacing",[[20,"20 mm"],[40,"40 mm"]],"rear"]}]},
   {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]],"full"]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1,"full"],
     {sel:["coreMat","Core",()=>coreOpts(P)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers","full"]},
     {chk:["blank","Show blank","full"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
@@ -960,7 +970,7 @@ function loadDesign(...a){for(const k in FLAT0)FLAT0[k]=NaN;return loadDesign0(.
 const FLAT0={cfe:NaN,cfx:NaN,cre:NaN,crx:NaN};
 function draw(){
   GRID=GR[WS]?1:0;$("zgrid").classList.toggle("on",!!GRID);
-  let held=fitLength(),hpSw=false;normBuild();
+  let held=fitLength(),hpSw=false;normBuild();costNote();
   for(const k of["ctn","ctf","ctc","ctr","ctt"])if(P[k]>7){P[k]=7;held=true;}                    // 7 mm is the thickest core the factory can do
   if(P.flatLock)for(const[a,b]of[["cfe","cfx"],["cre","crx"]]){                 // locked: the flat under each foot reaches the same distance either side of the stance centre. Move one end and the other follows; a board that comes in uneven keeps its flat length
     if(P[a]!==P[b]){const da=P[a]!==FLAT0[a],db=P[b]!==FLAT0[b],v=da&&!db?P[a]:db&&!da?P[b]:Math.min(400,Math.max(20,Math.round((P[a]+P[b])/10)*5));P[a]=P[b]=v;held=true;}}
@@ -1800,7 +1810,7 @@ ACTIONS.gstd=()=>{if(P.gSide==="Top"){ART.Top=stdTopFor();topHome();artKeep();bu
 $("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;if(f.size>600*1048576){$("note").textContent="That file is too big. The limit is 600 MB.";return;}   // the upload script takes up to 600 MB a file
   const side=P.gSide,src=URL.createObjectURL(f),im=new Image();
   $("note").textContent="Opening the image…";
-  const done=(a,msg)=>{URL.revokeObjectURL(src);ART[side]=a;artKeep();buildPalette();draw();setTimeout(()=>$("note").textContent=msg||"",0);};
+  const done=(a,msg)=>{URL.revokeObjectURL(src);ART[side]=a;COST.g=1;artKeep();buildPalette();draw();setTimeout(()=>$("note").textContent=msg||"",0);};
   const fail=()=>{URL.revokeObjectURL(src);$("note").textContent="That file didn't open as an image.";};
   const AREA=SMALLCANVAS?16e6:6e7,fit=(w,h)=>Math.min(1,16384/Math.max(w,h),Math.sqrt(AREA/(w*h)));   // phones and tablets allow far smaller canvases
   const jpg=c=>{let u="";for(const q of[.92,.86,.8,.72,.62,.5]){u=c.toDataURL("image/jpeg",q);if(u.length<100)throw 0;if(u.length<24e6)break;}return u;};
@@ -1828,7 +1838,7 @@ function fillShapes(){
   const names=Object.keys(savedBoards()).sort();
   if(names.length){const g2=document.createElement("optgroup");g2.label="My boards";names.forEach(n=>add(g2,"mine:"+n,n));sel.appendChild(g2);}
 }
-function loadDesign0(src,name){P={...DEF};for(const k in DEF)if(src&&typeof src[k]===typeof DEF[k])P[k]=src[k];normType();normBuild();P.name=name;$("bname").value=name;Z={k:1,x:0,y:0};buildPalette();draw();}
+function loadDesign0(src,name){COST.stock=null;COST.s=COST.g=0;P={...DEF};for(const k in DEF)if(src&&typeof src[k]===typeof DEF[k])P[k]=src[k];normType();normBuild();P.name=name;$("bname").value=name;Z={k:1,x:0,y:0};buildPalette();draw();}
 async function loadArt(name){                                            // a saved board brings its own artwork back, or none
   let a=null;try{a=await artGet("board:"+name);}catch(e){}
   ART.Top=topIn(a&&a.Top);ART.Base=artIn(a&&a.Base);artKeep();buildPalette();draw();}
@@ -1914,7 +1924,7 @@ function apply(id,x,y){
   if(window.ResizeObserver)new ResizeObserver(()=>{if(!drag)draw();}).observe(svg);
 }
 
-$("undo").addEventListener("click",()=>histGo(-1));$("redo").addEventListener("click",()=>histGo(1));
+$("costX").addEventListener("click",()=>{COST.s=COST.g=0;$("cost").hidden=true;});$("undo").addEventListener("click",()=>histGo(-1));$("redo").addEventListener("click",()=>histGo(1));
 document.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||""))return;
   const k=e.key.toLowerCase();if(k==="z"){e.preventDefault();histGo(e.shiftKey?1:-1);}else if(k==="y"){e.preventDefault();histGo(1);}});
 fillShapes();$("bname").value=P.name;setWS("design");
