@@ -131,7 +131,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.35</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.36</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -221,7 +221,7 @@ function normBuild(){                                                   // older
 const VALID={exView:EXVIEWS.map(v=>v[0]),moType:MOTYPE,moSheet:Object.keys(SHEETS),moT:[12,15,18,25],psdDpi:[100,150,200,300],coreMat:Object.keys(WOOD),sidewall:["Urethane","ABS"],baseMat:Object.keys(BASES),baseFin:["Stone grind","Belt grind"],edgeType:["Standard","Custom"],glassB:Object.keys(GLASS),glassT:Object.keys(GLASS),carbonOpt:Object.keys(CARBON),topType:["Matte","Semi-gloss"]};
 const DEF={
   /* design */ nl:186,rl:1250,tl:187,nw:300,tw:300,type:"radial",r:9800,qt:8000,qc:11000,bias:0,ffw:272,cw:261,bfw:272,ffx:-275,bfx:275,rn:8000,rc:9000,rt:10000,
-  stance:550,setback:0,follow:1,camW:1,rows:4,space:40,mirror:1,rrows:4,rspace:40,
+  stance:550,setback:0,follow:1,camW:1,rows:7,space:20,mirror:1,rrows:7,rspace:20,
   nfull:55,nblunt:60,tfull:55,tblunt:60,camber:6,cset:0,crn:0,crt:0,tipr:380,tailr:430,name:"",from:"",
   /* core */ coreMat:"Poplar",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
   ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:105,cfx:105,cre:105,crx:105,flatLock:1,
@@ -233,8 +233,8 @@ const DEF={
 const PRESETS={
   t160:{...DEF,nl:180,rl:1250,tl:180,nw:300,tw:300,type:"radial",r:9800,bias:0,stance:560,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:50,crt:50,tipr:520,tailr:520,coreMat:"Poplar"},
   t155:{...DEF,nl:180,rl:1200,tl:180,nw:296,tw:296,type:"radial",r:8200,bias:0,stance:540,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:40,crt:40,tipr:510,tailr:510,coreMat:"Poplar"},
-  pow:{...DEF,nl:208,rl:1235,tl:150,nw:315,tw:305,type:"progressive",rn:7000,rc:8200,rt:9500,bias:-56,stance:540,setback:40,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:5,cset:0,crn:70,crt:45,tipr:640,tailr:350,coreMat:"Birch / Paulownia / Poplar",ctt:2.2},
-  f163:{...DEF,nl:214,rl:1275,tl:154,nw:320,tw:310,type:"progressive",rn:7200,rc:8500,rt:9800,bias:-56,stance:560,setback:40,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:6,cset:0,crn:70,crt:45,tipr:660,tailr:360,coreMat:"Birch / Paulownia / Poplar",ctt:2.2},
+  pow:{...DEF,nl:208,rl:1235,tl:150,nw:315,tw:305,type:"progressive",rn:7000,rc:8200,rt:9500,bias:-46,stance:540,setback:30,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:5,cset:0,crn:70,crt:45,tipr:640,tailr:350,coreMat:"Birch / Paulownia / Poplar",ctt:2.2},
+  f163:{...DEF,nl:214,rl:1275,tl:154,nw:320,tw:310,type:"progressive",rn:7200,rc:8500,rt:9800,bias:-46,stance:560,setback:30,nfull:65,nblunt:50,tfull:55,tblunt:83,camber:6,cset:0,crn:70,crt:45,tipr:660,tailr:360,coreMat:"Birch / Paulownia / Poplar",ctt:2.2},
   bandit:{...DEF,nl:215,rl:1405,tl:96,nw:335,tw:325,type:"progressive",rn:7700,rc:9400,rt:10000,bias:-56,stance:540,setback:35,nfull:100,nblunt:34,tfull:48,tblunt:94,camber:9,cset:0,crn:70,crt:50,tipr:680,tailr:310,coreMat:BANDITCORE,...BANDITLAY,from:"bandit"},
   b160:{...DEF,nl:201,rl:1315,tl:90,nw:320,tw:310,type:"progressive",rn:7200,rc:8800,rt:9400,bias:-54,stance:510,setback:35,nfull:100,nblunt:34,tfull:48,tblunt:94,camber:8,cset:0,crn:65,crt:45,tipr:630,tailr:290,coreMat:BANDITCORE,...BANDITLAY,from:"b160"}
 };
@@ -1936,8 +1936,10 @@ fillShapes();$("bname").value=P.name;setWS("design");
 {const no=(new URLSearchParams(location.search).get("order")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,30);if(no&&orderLive())addEventListener("DOMContentLoaded",()=>sendOrder(no));}
 /* The board the app opens on is a stock board, so it wears the HØB base. Given once per browser: after that, removing it sticks. */
 /* Customer edition, once per browser: a Bandit already open from an earlier version picks up the Bandit core. */
-/* betas 1.22 to 1.25 changed the stock Freeride shapes. An unnamed working design still exactly on an older stock Freeride moves to the current one; saved boards are left alone. */
-const OLDFREE={pow:[[316,300],[317,307],[305,296]].map(([nw,tw])=>({nl:230,rl:1200,tl:166,nw,tw,bias:-55,camber:6})).concat([{camber:6},{nw:305,tw:296}]),f163:[[319,303],[320,310],[315,305]].map(([nw,tw])=>({nl:236,rl:1240,tl:171,nw,tw})).concat([{nw:315,tw:305}])},
+/* beta 1.36: stock boards went from 4 insert rows at 40 mm to 7 at 20 mm. Once per browser, an unnamed working design still on the old 4 at 40 moves up; saved boards are left alone. */
+const insOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.ins7");localStorage.setItem("hobcad.ins7","1");}catch(e){seen=0;}if(!seen&&!P.name&&P.mirror&&P.rows===4&&P.space===40)Object.assign(P,{rows:7,space:20,rrows:7,rspace:20});};
+/* betas 1.22 to 1.25 changed the stock Freeride shapes (1.36: setback 40 to 30, waist offset -56 to -46 so the edge and its radii stay where they were). An unnamed working design still exactly on an older stock Freeride moves to the current one; saved boards are left alone. */
+const OLDFREE={pow:[[316,300],[317,307],[305,296]].map(([nw,tw])=>({nl:230,rl:1200,tl:166,nw,tw,bias:-55,camber:6})).concat([{camber:6},{nw:305,tw:296},{}]).map(o=>({setback:40,bias:-56,...o})),f163:[[319,303],[320,310],[315,305]].map(([nw,tw])=>({nl:236,rl:1240,tl:171,nw,tw})).concat([{nw:315,tw:305},{}]).map(o=>({setback:40,bias:-56,...o}))},
   freeOnce=()=>{if(P.name)return;for(const n in OLDFREE){const q=PRESETS[n];for(const o of OLDFREE[n])if(P.type===q.type&&SHAPEKEYS.every(k=>P[k]===(k in o?o[k]:q[k]))){for(const k in o)P[k]=q[k];return;}}};
 const banditOnce=()=>{if(!CUSTOMER)return;let seen=1;try{seen=localStorage.getItem("hobcad.bandittop");localStorage.setItem("hobcad.bandittop","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&P.coreMat==="Poplar")P.coreMat=BANDITCORE;};
 const banditLayOnce=()=>{let seen=1;try{seen=localStorage.getItem("hobcad.banditlay3");localStorage.setItem("hobcad.banditlay3","1");}catch(e){seen=0;}if(!seen&&isBandit()&&!P.name&&["ctf","ctc","ctr"].every(k=>P[k]===6.8||P[k]===6.9||P[k]===7)&&(P.ctt===2||P.ctt===2.1))Object.assign(P,BANDITLAY);};
@@ -1950,7 +1952,7 @@ const LINKBOARD={twin:[["160","t160"],["155","t155"]],freeride:[["158","pow"],["
   if(fam){const n=((b+" "+(q.get("size")||"")).match(/1[5-7]\d/)||[])[0],k=(LINKBOARD[fam].find(e=>e[0]===n)||LINKBOARD[fam][0])[1];
     loadDesign(PRESETS[k],"");stdLook(k);artKeep();q.delete("board");q.delete("size");
     try{const r=q.toString();history.replaceState(null,"",location.pathname+(r?"?"+r:"")+location.hash);}catch(e){}}}
-artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();topOnce();freeOnce();banditOnce();banditLayOnce();buildPalette();draw();}).catch(()=>{stdOnce();topOnce();freeOnce();banditOnce();banditLayOnce();buildPalette();draw();});
+artGet("current").then(a=>{if(a&&!ART.Top&&!ART.Base){ART.Top=topIn(a.Top);ART.Base=artIn(a.Base);}stdOnce();topOnce();freeOnce();insOnce();banditOnce();banditLayOnce();buildPalette();draw();}).catch(()=>{stdOnce();topOnce();freeOnce();insOnce();banditOnce();banditLayOnce();buildPalette();draw();});
 if(window.claude&&window.claude.use)dlAsked=Promise.resolve(window.claude.use("downloads")).then(d=>{downloads=d;}).catch(()=>{});
 </script>
 
