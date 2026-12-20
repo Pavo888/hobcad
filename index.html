@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.20</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.21</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1600,20 +1600,20 @@ function rleChannels(data,W,H,chans){                                    // per 
 /* ── Artwork template (PSD): a blank file to paint on, laid out like a factory print template. Upright sheet, nose at the top, 266 dpi, three layer groups. ── */
 async function templatePsd(side){
   const g=geometry(P),pt=parts(P,g),sh=sheetOf(g),k=266/25.4,W=Math.round(sh.h*k),H=Math.round(sh.w*k),mir=side==="Base",pins=punchPins(g,side);
-  const PX=(x,y)=>[(mir?sh.h/2+y:sh.h/2-y)*k,(x-sh.x)*k];                 // board millimetres to template pixels: nose up; the base is mirrored like its print file
+  const PX=(x,y)=>[(sh.h/2-y)*k,(x-sh.x)*k];                 // board millimetres to template pixels: nose up; the base is drawn as it looks on the board, the print file does the mirroring
   const name=(P.name||"HØB").trim(),cm=Math.round(g.pressed/10)+"cm",label=mir?"BASE":"TOP SHEET",GREEN="#2db34a",FONT="Arial, Helvetica, sans-serif";
   const trace=(c,pts)=>{c.beginPath();pts.forEach((q,i)=>{const[a,b]=PX(q[0],q[1]);i?c.lineTo(a,b):c.moveTo(a,b);});};
   const marks=cropMarks(sh),mark=i=>c=>{c.strokeStyle="#000";c.lineWidth=5;for(const q of[marks[2*i],marks[2*i+1]]){trace(c,q);c.stroke();}};
   const mbox=i=>{const p=marks[2*i].map(q=>PX(q[0],q[1])),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return[Math.min(...xs)-3,Math.min(...ys)-3,Math.max(...xs)+3,Math.max(...ys)+3];};
   const ob=(pts,m)=>{const p=pts.map(q=>PX(q[0],q[1])),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m];};
-  const safe=offset(g.outline,10),iy=Math.round(134*k),bx0=Math.round(W*.14),bx1=W-bx0,by0=iy+693,by1=iy+1558+(mir?230:0);     // the key sits where the factory puts it, 134 mm down from the top of the sheet
+  const safe=offset(g.outline,10),iy=Math.round(134*k),bx0=Math.round(W*.14),bx1=W-bx0,by0=iy+693,by1=iy+1558+(mir?130:0);     // the key sits where the factory puts it, 134 mm down from the top of the sheet
   const txt=(t,x,y,px,col,al="left")=>c=>{c.fillStyle=col;c.font=`bold ${px}px ${FONT}`;c.textAlign=al;c.textBaseline="alphabetic";c.fillText(t,x,y);};
   const rows=[[887,"#8a8480","BLEED AREA - this area will be cropped in the production process."],[1110,"#000","PRINT AREA - the full area that will be printed."],[1345,GREEN,"SAFE AREA - Keep all important design elements inside the green area."]];
   const G=(n,kids)=>({group:n,kids}),Ly=(n,box,paint,op=255)=>({name:n,box,paint,op});
   const tree=[
     G("your design",[Ly("Background",[0,0,W,H],c=>{c.fillStyle="#fff";c.fillRect(0,0,W,H);})]),
     G("crop marks - PRINT",[
-      Ly(mir?"Left":"Right",null,mark(2)),Ly(mir?"Right":"Left",null,mark(3)),Ly("Bottom",null,mark(1)),Ly("Top",null,mark(0)),
+      Ly("Right",null,mark(2)),Ly("Left",null,mark(3)),Ly("Bottom",null,mark(1)),Ly("Top",null,mark(0)),
       Ly(name+" "+cm,[0,0,Math.min(W,1400),170],c=>{txt(name,12,62,60,"#000")(c);txt(cm,12,134,60,"#000")(c);})]),
     G("guide layer - TURN OFF",[
       Ly("PRINT AREA - "+name+" "+cm+" Shape",ob(g.outline,4),c=>{trace(c,g.outline);c.closePath();c.strokeStyle="#000";c.lineWidth=3;c.stroke();}),
@@ -1624,7 +1624,7 @@ async function templatePsd(side){
         Ly("Box around info",[bx0,by0,bx1,by1],c=>{c.fillStyle="#fcf2ef";c.fillRect(bx0,by0,bx1-bx0,by1-by0);}),
         Ly("Info Box",[bx0+100,by0+100,bx0+320,by1-60],c=>{const x=bx0+106,s=196;c.fillStyle="#e8dedd";c.fillRect(x,iy+808,s,s);c.strokeStyle="#000";c.lineWidth=10;c.strokeRect(x+5,iy+1043,s-10,s-10);c.strokeStyle=GREEN;c.setLineDash([60,36]);c.strokeRect(x+5,iy+1278,s-10,s-10);c.setLineDash([]);}),
         ...rows.map(([y,col,t])=>Ly(t,[bx0+340,iy+y-70,bx1,iy+y+30],txt(t,bx0+365,iy+y,Math.min(62,(bx1-bx0-420)/34),col))),
-        ...(mir?[Ly("MIRRORED - the base prints on the back of clear material",[bx0+80,iy+1520,bx1,iy+1760],c=>{const px=Math.min(62,(bx1-bx0-420)/34);txt("MIRRORED - this prints on the back of a clear base, so design it",bx0+106,iy+1600,px,"#c0392b")(c);txt("mirrored: text must read backwards here.",bx0+106,iy+1600+px*1.3,px,"#c0392b")(c);})]:[]),
+        ...(mir?[Ly("Design it as you want to see it on the board.",[bx0+80,iy+1520,bx1,iy+1660],c=>{const px=Math.min(62,(bx1-bx0-420)/34);txt("Design it as you want to see it on the board.",bx0+106,iy+1600,px,"#000")(c);})]:[]),
         Ly(label,[0,iy+560,W,iy+790],txt(label,W/2,iy+762,170,"#000","center")),
         Ly("Logo",[0,iy-40,W,iy+520],c=>{txt("HØB",W/2,iy+400,430,"#111","center")(c);})])])];
   function trace2(c){g.outline.forEach((q,i)=>{const[a,b]=PX(q[0],q[1]);i?c.lineTo(a,b):c.moveTo(a,b);});c.closePath();}
@@ -1697,7 +1697,7 @@ const ORDER={host:"cad.xn--hb-lka.com",shop:"https://www.xn--hb-lka.com/product-
 const orderLive=()=>!!(ORDER.shop&&ORDER.upload&&location.hostname===ORDER.host);
 async function orderPack(no){const F=packageFiles();
   for(const side of["Top","Base"])if(printable(side)){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
-  const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),mould:banditShape(P)?"stock mould, already made":stockMould(P)?"stock shape, mould not charged":P.hasMould?"customer has a mould":"new mould",originals:{top:custArt("Top")&&ART.Top.orig?ART.Top.oname||"top":null,base:custArt("Base")&&ART.Base.orig?ART.Base.oname||"base":null},graphics:{top:custArt("Top")?"custom":isStd(ART.Top)?"HØB top, "+(ART.Top.std===6?"red":"orange"):"black",base:isStd(ART.Base)?(ART.Base.name||"HØB base"):ART.Base?"custom":"none"},design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
+  const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),mould:banditShape(P)?"stock mould, already made":stockMould(P)?"stock shape, mould not charged":P.hasMould?"customer has a mould":"new mould",originals:{top:custArt("Top")&&ART.Top.orig?ART.Top.oname||"top":null,base:custArt("Base")&&ART.Base.orig?ART.Base.oname||"base":null},graphics:{top:custArt("Top")?"custom":isStd(ART.Top)?"HØB top, "+(ART.Top.std===6?"red":"orange"):"black",base:isStd(ART.Base)?(ART.Base.name||"HØB base"):ART.Base?"custom":"none",baseNote:"base print PDF is mirrored for printing on the back; the base original is as drawn"},design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
   F.push([fileStem()+"-order.json",JSON.stringify(d,null,2)]);return zip(F);}
 ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet."+(CUSTOMER?"":" For now, download the order pack.");return;}
   try{localStorage.setItem("hobcad.design",JSON.stringify(P));localStorage.setItem("hobcad.order",String(Date.now()));}catch(e){}
@@ -1754,10 +1754,10 @@ async function sendOrder(no){
       thanks();
     }catch(e){show("Your design didn’t send","Your payment is safe. Check your connection and try again. Order "+no+". ["+at+": "+String(e&&e.message||e).slice(0,220)+"]",null,"Try again",go);}};
   go();}
-/* The same template as a PDF, for people who draw in Illustrator, Inkscape or Affinity: the sheet at full size, upright with the nose at the top, guides as plain vector lines. The base is mirrored like its print file. */
+/* The same template as a PDF, for people who draw in Illustrator, Inkscape or Affinity: the sheet at full size, upright with the nose at the top, guides as plain vector lines. The base is drawn as it looks on the board; the print file does the mirroring. */
 function templatePdf(side){
   const g=geometry(P),sh=sheetOf(g),k=72/25.4,W=sh.h*k,H=sh.w*k,mir=side==="Base",f=v=>v.toFixed(2);
-  const PX=(x,y)=>[(mir?sh.h/2+y:sh.h/2-y)*k,H-(x-sh.x)*k];
+  const PX=(x,y)=>[(sh.h/2-y)*k,H-(x-sh.x)*k];
   const path=(pts,close=1)=>pts.map((q,i)=>{const[a,b]=PX(q[0],q[1]);return`${f(a)} ${f(b)} ${i?"l":"m"}`;}).join(" ")+(close?" h":"")+"\n";
   const pdfStr=t=>[...t].map(ch=>{const c=ch.charCodeAt(0);return c>255?"?":c>126||c<32?"\\"+c.toString(8).padStart(3,"0"):"()\\".includes(ch)?"\\"+ch:ch;}).join("");
   const text=(x,y,mm,t,col,font="F1")=>`BT ${col} rg /${font} ${f(mm*k)} Tf ${f(x*k)} ${f(H-y*k)} Td (${pdfStr(t)}) Tj ET\n`;
@@ -1774,7 +1774,7 @@ function templatePdf(side){
   d+=text(x,y,4.6,"PRINT AREA - black line: the full area that is printed.",K);y+=9;
   d+=text(x,y,4.6,"SAFE AREA - keep all important design elements inside the green line.",GREEN);y+=9;
   d+=text(x,y,4.6,`Sheet ${Math.round(sh.h)} x ${Math.round(sh.w)} mm, full size. Remove these guides before you save your artwork.`,GREY);y+=9;
-  if(mir){d+=text(x,y,4.6,"MIRRORED - this prints on the back of a clear base, so design it",RED);y+=6.5;d+=text(x,y,4.6,"mirrored: text must read backwards here.",RED);}
+  if(mir)d+=text(x,y,4.6,"Design it as you want to see it on the board.",K);
   const enc=new TextEncoder(),chunks=[],offs=[];let len=0;const put=v=>{const u=typeof v==="string"?enc.encode(v):v;chunks.push(u);len+=u.length;};
   const obj=(n,body,stream)=>{offs[n]=len;put(`${n} 0 obj\n${body}\n`);if(stream){put("stream\n");put(stream);put("\nendstream\n");}put("endobj\n");};
   put("%PDF-1.4\n");
@@ -1797,7 +1797,7 @@ ACTIONS.gclear=()=>{ART[P.gSide]=null;artKeep();buildPalette();draw();};
 ACTIONS.gstd=()=>{if(P.gSide==="Top"){ART.Top=stdTopFor();topHome();artKeep();buildPalette();draw();return;}ART.Base=stdFor();P.bS=stdScale();P.bX=0;P.bY=0;P.bR=0;artKeep();buildPalette();draw();};
 /* Choosing artwork. The file is opened straight from disk (not as a data address: browsers refuse those past about 32 MB), and a big print file is
    brought down to at most 16,384 px long and re-saved as JPEG so it fits in the browser. A tall, board-shaped image is laid along the board, nose left,
-   and sized to cover the print sheet (base: un-mirrored). */
+   and sized to cover the print sheet. A base is drawn as it looks on the board, like a top; only the print file is mirrored. */
 $("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;if(f.size>600*1048576){$("note").textContent="That file is too big. The limit is 600 MB.";return;}   // the upload script takes up to 600 MB a file
   const side=P.gSide,src=URL.createObjectURL(f),im=new Image();
   $("note").textContent="Opening the image…";
@@ -1809,8 +1809,8 @@ $("gfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[
   im.onload=()=>{const w=im.naturalWidth||1,h=im.naturalHeight||1,g=geometry(P),sh=sheetOf(g);
     try{
       if(h>w&&h/w>=3.5){const k=fit(w,h),[c,x]=sheet(Math.round(h*k),Math.round(w*k));
-        if(side==="Top"){x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(k,k);}else x.transform(0,k,k,0,0,0);x.drawImage(im,0,0);
-        const a={url:jpg(c),w:c.width,h:c.height,orig:f,oname:f.name,lay:side==="Top"?"top":"base"},t=side==="Top"?"t":"b";P[t+"S"]=Math.ceil(1e3*Math.max(sh.w,sh.h*h/w)/g.length)/10;P[t+"X"]=0;P[t+"Y"]=0;P[t+"R"]=0;
+        x.translate(0,c.height);x.rotate(-Math.PI/2);x.scale(k,k);x.drawImage(im,0,0);
+        const a={url:jpg(c),w:c.width,h:c.height,orig:f,oname:f.name,lay:"top"},t=side==="Top"?"t":"b";P[t+"S"]=Math.ceil(1e3*Math.max(sh.w,sh.h*h/w)/g.length)/10;P[t+"X"]=0;P[t+"Y"]=0;P[t+"R"]=0;
         done(a,"Artwork laid along the board and sized to cover the print sheet.");return;}
       if(f.size>8e6||Math.max(w,h)>16384){const k=fit(w,h),[c,x]=sheet(Math.round(w*k),Math.round(h*k));x.drawImage(im,0,0,c.width,c.height);
         done({url:jpg(c),w:c.width,h:c.height,orig:f,oname:f.name,lay:""});return;}
