@@ -131,7 +131,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.36</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.37</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -706,7 +706,7 @@ function drawDesign(C){
   const H2=(id,x,y)=>H(id,x,y)+H(id,x,-y);
   s+=H2("nf",g.ne.hf[0],g.ne.hf[1])+H2("tf",g.te.hf[0],g.te.hf[1])+H("nt",x0,0)+H("tt",x1,0)+H2("nb",g.ne.hb[0],g.ne.hb[1])+H2("tb",g.te.hb[0],g.te.hb[1]);
   s+=H2("nc",-h,-P.nw/2)+H2("tc",h,-P.tw/2)+(g.spl?g.spl.N.slice(1,-1).map(q=>H2(q[3],q[0],-q[1]/2)).join(""):H2("ws",g.waistX,-g.waist/2))+H("fs",g.fc,0)+H("rs",g.rc,0)+H("sc",P.setback,0);
-  s+=H("nr",g.xa,profY,1)+H("tr",g.xb,profY,1)+H("cb",g.cs,py(P.camber))+H("nk",g.X0,py(g.noseH))+H("tk",g.X1,py(g.tailH));
+  s+=H("nr",g.xa,profY)+H("tr",g.xb,profY)+H("cb",g.cs,py(P.camber))+H("nk",g.X0,py(g.noseH))+H("tk",g.X1,py(g.tailH));
   return s;
 }
 function drawCore(C){
