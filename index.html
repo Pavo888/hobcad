@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.29</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.28</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -211,7 +211,7 @@ const DEF={
   nfull:55,nblunt:60,tfull:55,tblunt:60,camber:6,cset:0,crn:0,crt:0,tipr:380,tailr:430,name:"",from:"",
   /* core */ coreMat:"Poplar",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
   ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:105,cfx:105,cre:105,crx:105,flatLock:1,
-  /* layup */ baseMat:"IS 7500 sintered, clear (for printing)",baseT:1.2,baseFin:"Stone grind",edgeType:"Standard",edgeH:2,edgeW:2.2,glassB:"Biax 780 g (23 oz)",glassT:"Biax 780 g (23 oz)",edgeGlass:0,carbonOpt:"None",topType:"Semi-gloss",topT:1,secX:-275,
+  /* layup */ baseMat:"IS 7500 sintered, clear (for printing)",baseT:1.2,baseFin:"Stone grind",edgeType:"Standard",edgeH:2,edgeW:2.2,glassB:"Biax 780 g (23 oz)",glassT:"Biax 780 g (23 oz)",edgeGlass:0,carbonOpt:"None",topType:"Matte",topT:1,secX:-275,
   /* graphics */ gSide:"Top",tS:100,tX:0,tY:0,tR:0,bS:100,bX:0,bY:0,bR:0,bleed:5,
   /* export */ build:"HØB Custom",fmt:"DXF",ex_out:1,ex_base:1,ex_core:1,ex_sw:1,ex_top:1,ex_cprof:1,ex_camber:1,ex_spec:1,ex_mould:1,ex_cas:1,qty:1,hasMould:0,sameTop:0,sameBase:0,
   /* cassette */ casB:3,casM:40,casS:25,casPin:6,casPos:50,casStud:175,casClr:.3,casTop:1,
@@ -307,7 +307,7 @@ const stdTop=std=>STDTOPS[std]||(STDTOPS[std]={url:stdTopCanvas(std,4096).toData
 const isStd=a=>!!(a&&a.std),custArt=s=>!!ART[s]&&!ART[s].std,artIn=a=>isStd(a)?(a.std===2?BANDITBASE:STDBASE):a||null,topIn=a=>a&&!a.std?a:a&&a.std>=5?stdTop(a.std):null,printable=s=>custArt(s)||(s==="Top"&&isStd(ART.Top));
 /* Which stock base belongs to the board on screen: a board that started as a Bandit gets the Bandit base back, any other the HØB base. */
 const isBandit=()=>P.from==="bandit"||P.from==="b160"||banditShape(P),stdFor=()=>isBandit()?BANDITBASE:STDBASE,stdScale=()=>P.from==="b160"||shapeIs(P,"b160")?104:100,stdTopFor=()=>stdTop(isBandit()?6:5),topHome=()=>{P.tS=100;P.tX=0;P.tY=0;P.tR=0;};
-function stdLook(v){const bd=v==="bandit"||v==="b160";ART.Top=stdTop(bd?6:5);topHome();ART.Base=bd?BANDITBASE:STDBASE;P.bS=v==="b160"?104:100;P.bX=0;P.bY=0;P.bR=0;P.swCol=bd?"Red":"Orange";P.topType="Semi-gloss";}   // stock look: HØB base, orange sidewalls, semi-gloss black top with the HØB logos in orange (Bandits: red)
+function stdLook(v){const bd=v==="bandit"||v==="b160";ART.Top=stdTop(bd?6:5);topHome();ART.Base=bd?BANDITBASE:STDBASE;P.bS=v==="b160"?104:100;P.bX=0;P.bY=0;P.bR=0;P.swCol=bd?"Red":"Orange";P.topType="Matte";}   // stock look: HØB base, orange sidewalls, matte black top with the HØB logos in orange (Bandits: red)
 const ART={Top:null,Base:null};                                        // artwork images, held in memory only
 try{const s=JSON.parse(localStorage.getItem("hobcad.design")||"null");if(s&&typeof s==="object")for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=s[k];}catch(e){}
 P.camber=Math.min(10,Math.max(-5,P.camber));normType();normBuild();
