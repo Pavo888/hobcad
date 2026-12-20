@@ -131,7 +131,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.34</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.35</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -277,7 +277,7 @@ const SECTIONS={
   {t:"Mould",grp:"home",items:[{sel:["moT","MDF thickness",[[12,"12 mm"],[15,"15 mm"],[18,"18 mm"],[25,"25 mm"]]]},{sel:["moSheet","MDF sheet",Object.keys(SHEETS)]},
     ["moN","Long ribs",3,12,1],["moS","Cross rib spacing",100,400,10],["moH","Rib height",40,200,5],["moM","Margin",20,150,5],["moSkin","Skin",0,10,.5],["moClr","Slot clearance",0,.5,.05],["moBit","Cutter Ø",3,12,.5],["moP","Pressure, bar",.2,6,.05],
     {btn:["mould","Download mould (zip)"]},{txt:"For building at home. The vacuum bag build uses a bottom mould, the home press a top and bottom. Long ribs carry the camber and kicks, cross ribs slot over them halfway at each crossing, so it holds together with no bolts. Slots have dogbone corners for the cutter, and every outside corner is rounded 10 mm so the bag has nothing to catch on. Skin is a bendable sheet (hardboard or thin ply). Its slots drop over tabs on the outer long ribs, and the cassette pegs go through it into notches in the ribs. Every rib is marked to match the plan."}]},
-  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards","noStock"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download order pack (zip)","","full"]},{txt:"The order pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file.",grp:"full"}]}]
+  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards","noStock"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download build pack (zip)"]},{txt:"The build pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file.",grp:"full"}]}]
 };
 const VIS={prog:()=>P.type==="progressive",radial:()=>P.type==="radial",quad:()=>P.type==="quadratic",spline:()=>P.type==="spline",rear:()=>!P.mirror,
   full:()=>!CUSTOMER,ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!CUSTOMER&&!!P.blank,ureblank:()=>!CUSTOMER&&P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&hasM(P)&&custArt("Top"),reBase:()=>isHP(P)&&hasM(P)&&custArt("Base"),noStock:()=>!stockMould(P),gstd:()=>!isStd(ART[P.gSide])};
@@ -664,7 +664,7 @@ function drawOrder(C){
   s+=`<path d="${path(g.outline)}Z" fill="var(--board)" stroke="var(--board-edge)" stroke-width="1.5" ${NS}/>`;
   if(b)s+=`<clipPath id="clO"><path d="${path(g.outline)}Z"/></clipPath><g clip-path="url(#clO)"><image data-art="Top" x="${b.X-b.w/2}" y="${b.Y-b.hh/2}" width="${b.w}" height="${b.hh}" preserveAspectRatio="none" transform="rotate(${b.rot} ${b.X} ${b.Y})"/></g><path d="${path(g.outline)}Z" fill="none" stroke="var(--board-edge)" stroke-width="1.5" ${NS}/>`;
   s+=holesSvg(g,"#565b63");
-  [`${P.name||"Unnamed board"}, ${f1(g.pressed/10)} cm, ${P.nw} / ${Math.round(g.waist)} / ${P.tw} mm`,`The order pack has everything the factory needs to build it.`]
+  [`${P.name||"Unnamed board"}, ${f1(g.pressed/10)} cm, ${P.nw} / ${Math.round(g.waist)} / ${P.tw} mm`,`The build pack has everything the factory needs to build it.`]
    .forEach((t,i)=>s+=`<text x="${x0}" y="${maxHW+60+i*34}" font-size="${i?22:28}"${i<1?' style="fill:var(--fg)"':""}>${esc(t)}</text>`);
   return s;
 }
@@ -1713,7 +1713,7 @@ async function orderPack(no){const F=packageFiles();
   for(const side of["Top","Base"])if(printable(side)){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
   const d={app:"HØBcad",build:44,created:new Date().toISOString(),board:P.name||"unnamed",price:priceOf(P),mould:banditShape(P)?"stock mould, already made":stockMould(P)?"stock shape, mould not charged":P.hasMould?"customer has a mould":"new mould",originals:{top:custArt("Top")&&ART.Top.orig?ART.Top.oname||"top":null,base:custArt("Base")&&ART.Base.orig?ART.Base.oname||"base":null},graphics:{top:custArt("Top")?"custom":isStd(ART.Top)?"HØB top, "+(ART.Top.std===6?"red":"orange"):"black",base:isStd(ART.Base)?(ART.Base.name||"HØB base"):ART.Base?"custom":"none",baseNote:"base print PDF is mirrored for printing on the back; the base original is as drawn"},design:(({qty,baseFin,...d})=>d)(P)};if(no)d.order=no;
   F.push([fileStem()+"-order.json",JSON.stringify(d,null,2)]);return zip(F);}
-ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet."+(CUSTOMER?"":" For now, download the order pack.");return;}
+ACTIONS.buy=()=>{if(!orderLive()){$("note").textContent="Total "+money(priceOf(P).total)+". Payment isn’t connected yet."+" For now, download the build pack.";return;}
   try{localStorage.setItem("hobcad.design",JSON.stringify(P));localStorage.setItem("hobcad.order",String(Date.now()));}catch(e){}
   location.href=ORDER.shop+"?"+new URLSearchParams(shopPick(P))+shopShot();};
 /* A small picture of the spinning board for the shop page, carried after the # so it never reaches a server. Empty if the 3D view isn’t running. */
