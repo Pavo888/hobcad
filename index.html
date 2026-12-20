@@ -118,7 +118,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.25</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.26</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -177,7 +177,7 @@ const PRICE={cur:"A$",board:820,graphicTop:100,graphicBase:200,core:{"Birch / Pa
 /* A custom graphic is charged once per design, like the mould: on a repeat order only if that graphic has changed. Black top sheet and the standard base carry no line. */
 /* Stock boards whose mould is already made: no mould charge while the shape is untouched. Shape = everything on the Design page (insert rows and spacing live on Core and never count). */
 const BANDITS=["bandit","b160"],MOULDMADE=()=>CUSTOMER?Object.keys(PRESETS):BANDITS,   // customer edition: every stock shape orders without a mould charge while its shape is untouched
-  shapeIs=(p,n)=>{const q=PRESETS[n];return SHAPEKEYS.every(k=>p[k]===q[k])&&(p.type!=="radial"||p.r===q.r)&&(p.type!=="quadratic"||(p.qt===q.qt&&p.qc===q.qc));},banditShape=p=>BANDITS.some(n=>shapeIs(p,n)),SHAPEKEYS="nl rl tl nw tw type rn rc rt bias stance setback follow nfull nblunt tfull tblunt camber cset crn crt tipr tailr".split(" ");
+  shapeIs=(p,n)=>{const q=PRESETS[n];return SHAPEKEYS.every(k=>p[k]===q[k])&&(p.type!=="radial"||p.r===q.r)&&(p.type!=="quadratic"||(p.qt===q.qt&&p.qc===q.qc));},banditShape=p=>BANDITS.some(n=>shapeIs(p,n)),SHAPEKEYS="nl rl tl nw tw type rn rc rt bias stance setback follow camW nfull nblunt tfull tblunt camber cset crn crt tipr tailr".split(" ");
 const stockMould=p=>MOULDMADE().some(n=>shapeIs(p,n)),hasM=p=>!!p.hasMould||stockMould(p);
 const newArt=p=>({top:custArt("Top")&&!(hasM(p)&&p.sameTop),base:custArt("Base")&&!(hasM(p)&&p.sameBase)});
 function priceOf(p){const L=[["Board",PRICE.board]],k=PRICE.core[p.coreMat]||0;if(k)L.push(["Core, "+p.coreMat,k]);if(!hasM(p))L.push(["Mould, one-off",PRICE.mould]);const cb=CARBON[p.carbonOpt]||{},c=cb.full?PRICE.carbonFull:(cb.n||0)*(cb.w||0)*PRICE.carbonMm;if(c)L.push(["Carbon, "+p.carbonOpt,c]);const gr=newArt(p);if(gr.top)L.push(["Top sheet graphic",PRICE.graphicTop]);if(gr.base)L.push(["Base graphic",PRICE.graphicBase]);return{lines:L,total:L.reduce((s,l)=>s+l[1],0)};}
@@ -207,7 +207,7 @@ function normBuild(){                                                   // older
 const VALID={exView:EXVIEWS.map(v=>v[0]),moType:MOTYPE,moSheet:Object.keys(SHEETS),moT:[12,15,18,25],psdDpi:[100,150,200,300],coreMat:Object.keys(WOOD),sidewall:["Urethane","ABS"],baseMat:Object.keys(BASES),baseFin:["Stone grind","Belt grind"],edgeType:["Standard","Custom"],glassB:Object.keys(GLASS),glassT:Object.keys(GLASS),carbonOpt:Object.keys(CARBON),topType:["Matte","Semi-gloss"]};
 const DEF={
   /* design */ nl:186,rl:1250,tl:187,nw:300,tw:300,type:"radial",r:9800,qt:8000,qc:11000,bias:0,ffw:272,cw:261,bfw:272,ffx:-275,bfx:275,rn:8000,rc:9000,rt:10000,
-  stance:550,setback:0,follow:1,rows:4,space:40,mirror:1,rrows:4,rspace:40,
+  stance:550,setback:0,follow:1,camW:1,rows:4,space:40,mirror:1,rrows:4,rspace:40,
   nfull:55,nblunt:60,tfull:55,tblunt:60,camber:6,cset:0,crn:0,crt:0,tipr:380,tailr:430,name:"",from:"",
   /* core */ coreMat:"Poplar",lamN:17,lamW:20,hard:0,sidewall:"Urethane",swCol:"Orange",swW:7,blank:0,bit:8,coreShift:0,nsp:0,tsp:0,
   ctn:2,ctf:6.8,ctc:6.8,ctr:6.8,ctt:2,cfe:105,cfx:105,cre:105,crx:105,flatLock:1,
@@ -230,9 +230,9 @@ const SECTIONS={
   {t:"Board",items:[["nl","Nose length",60,400,1],["rl","Running length",800,2100,5],["tl","Tail length",60,400,1],["nw","Nose width",240,340,1],["tw","Tail width",240,340,1]]},
   {t:"Sidecut",items:[{sel:["type","Type",[["radial","Radial"],["quadratic","Quadratic"],["progressive","Progressive"]]]},
     ["r","Radius",4000,30000,100,"radial"],["qt","Tip and tail",4000,30000,100,"quad"],["qc","Between feet",4000,30000,100,"quad"],["rn","Nose",4000,30000,100,"prog"],["rc","Centre",4000,30000,100,"prog"],["rt","Tail",4000,30000,100,"prog"],["bias","Waist offset",-200,200,1]]},
-  {t:"Stance",items:[["stance","Stance width",400,700,5],["setback","Setback",-100,100,5],{chk:["follow","Waist and camber follow stance"]}]},
+  {t:"Stance",items:[["stance","Stance width",400,700,5],["setback","Setback",-100,100,5],{chk:["follow","Waist follows stance"]}]},
   {t:"Nose and tail shape",items:[["nfull","Nose fullness",10,100,1],["nblunt","Nose bluntness",0,100,1],["tfull","Tail fullness",10,100,1],["tblunt","Tail bluntness",0,100,1]]},
-  {t:"Camber",items:[["camber","Camber height",-5,10,1],["cset","Camber shift",-300,300,5],["crn","Nose early rise",0,200,5],["crt","Tail early rise",0,150,5],["tipr","Nose kick",250,5000,10],["tailr","Tail kick",250,5000,10]]}],
+  {t:"Camber",items:[["camber","Camber height",-5,10,1],["cset","Camber shift",-300,300,5],{chk:["camW","Camber follows waist"]},["crn","Nose early rise",0,200,5],["crt","Tail early rise",0,150,5],["tipr","Nose kick",250,5000,10],["tailr","Tail kick",250,5000,10]]}],
  core:[
   {t:"Inserts",items:[["rows","Insert rows",1,8,1],{sel:["space","Row spacing",[[20,"20 mm"],[40,"40 mm"]]]},{chk:["mirror","Rear mirrors front"]},["rrows","Rear rows",1,8,1,"rear"],{sel:["rspace","Rear spacing",[[20,"20 mm"],[40,"40 mm"]],"rear"]}]},
   {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]],"full"]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1,"full"],
@@ -370,7 +370,7 @@ function geometry(p){
   p={...p,space:p.space<30?20:40,rspace:p.rspace<30?20:40};            // insert spacing is 20 or 40 only
   pack(fc,p.rows,p.space);pack(rc,p.mirror?p.rows:p.rrows,p.mirror?p.space:p.rspace);
   const xa=-h+p.crn,xb=h-p.crt;                                        // early rise: camber can stop short of the contact points, and the kick starts from there
-  const cs=Math.max(xa+150,Math.min(xb-150,(p.follow?p.setback:0)+p.cset));                   // camber peak can sit forward or back of centre
+  const cs=Math.max(xa+150,Math.min(xb-150,(p.camW?waistX:p.follow?p.setback:0)+p.cset));       // camber peak sits on the waist (the narrowest point) plus the shift; freed, it sits where the stance tick puts it
   /* x everywhere is measured along the material, which is what gets cut. Between xa and xb the board is as good as flat (camber shortens it by a fraction of a millimetre), so there x is also the distance along the ground.
      Past them each end curls up on a true arc, so the tip rises and pulls back: px() is where a point of the material ends up along the ground once pressed, z() how high, ang() its slope. sx() goes back from the ground to the material. */
   const TN=tipCurve(p.nl,p.crn,p.tipr),TT=tipCurve(p.tl,p.crt,p.tailr),cam=x=>p.camber*(1-((x-cs)/(x<cs?xa-cs:xb-cs))**2);
@@ -1363,7 +1363,7 @@ function specSheet(g){
   L.push(`HØBcad spec sheet`,`Board: ${P.name||"unnamed"}`,`Build method: ${P.build}`,``,
    `SHAPE`,`Length ${Math.round(g.pressed)} mm pressed, tip to tail in a straight line`,`Material length ${Math.round(g.length)} mm, measured along the board (nose ${P.nl}, running ${P.rl}, tail ${P.tl}). Parts are cut to this.`,`Widths nose ${P.nw}, waist ${f1(g.waist)}, tail ${P.tw} mm`,`Sidecut ${P.type}, ${rad}`,
    `Stance ${P.stance} mm, setback ${P.setback} mm`,`Inserts ${g.holes.length/2} per foot, 40 mm across, front rows at ${P.space<30?20:40} mm`,
-   `Camber ${P.camber} mm, peak offset ${P.cset} mm, early rise nose ${P.crn} / tail ${P.crt} mm`,`Kick: true arcs, radius nose ${P.tipr} / tail ${P.tailr} mm, over the nose and tail lengths. Tip height nose ${f1(g.noseH)} / tail ${f1(g.tailH)} mm`,``,
+   `Camber ${P.camber} mm, peak ${f1(g.cs)} mm behind the centre of the running length (${P.camW?"on the waist":"free"}, shift ${P.cset} mm), early rise nose ${P.crn} / tail ${P.crt} mm`,`Kick: true arcs, radius nose ${P.tipr} / tail ${P.tailr} mm, over the nose and tail lengths. Tip height nose ${f1(g.noseH)} / tail ${f1(g.tailH)} mm`,``,
    `CORE`,`${P.coreMat} core blank ${blankTxt(P).replace(/×/g,"x")} mm${P.hard?" with hickory stringers under the inserts":""}, sidewall ${P.sidewall}${P.sidewall==="Urethane"?" ("+P.swCol+") "+P.swW+" mm, channel adds "+P.bit+" mm bit":" strip "+P.swW+" mm, glued to the core"}`,
    `Thickness nose ${f1(P.ctn)}, front stance ${f1(P.ctf)}, centre ${f1(P.ctc)}, rear stance ${f1(P.ctr)}, tail ${f1(P.ctt)} mm`,
    `Stations from centre: front entry ${Math.round(cp.FE)}, front exit ${Math.round(cp.FX)}, rear entry ${Math.round(cp.RE)}, rear exit ${Math.round(cp.RX)} mm`,
@@ -1871,7 +1871,7 @@ function apply(id,x,y){
     case"nf":case"tf":{const n=id==="nf",sg=n?-1:1,L=n?P.nl:P.tl,k=n?"nfull":"tfull",e=geometry(P)[n?"ne":"te"],a=sg*h,p1=(27*x-8*a-7*(a+sg*L))/12;
       P[k]=snap(sg*(p1-a)*P[k]/Math.abs(e.p1[0]-a),10,100);break;}
     case"nb":case"tb":{const n=id==="nb",e=geometry(P)[n?"ne":"te"];P[n?"nblunt":"tblunt"]=snap((27*Math.abs(y)-e.y0-6*e.p1[1])/12/e.y0*100,0,100);break;}
-    case"cb":if(drag.axis==="x")P.cset=snap(x-(P.follow?P.setback:0),-300,300,5);else{if(drag.c0===undefined){drag.c0=P.camber;drag.y0=y;}P.camber=snap(drag.c0+(drag.y0-y)/4,-5,10);}break;   // camber is only a few millimetres, so the handle moves a quarter as far as the pointer
+    case"cb":if(drag.axis==="x")P.cset=snap(x-(P.camW?geometry(P).waistX:P.follow?P.setback:0),-300,300,5);else{if(drag.c0===undefined){drag.c0=P.camber;drag.y0=y;}P.camber=snap(drag.c0+(drag.y0-y)/4,-5,10);}break;   // camber is only a few millimetres, so the handle moves a quarter as far as the pointer
     case"nk":P.tipr=snap(kickFor(P.nl,P.crn,Math.max(2,zOf(y)),kickLo(P.nl,P.crn)),250,5000,10);break;
     case"tk":P.tailr=snap(kickFor(P.tl,P.crt,Math.max(2,zOf(y)),kickLo(P.tl,P.crt)),250,5000,10);break;
     case"nr":P.crn=snap(x+h,0,200,5);break;                             // where the camber stops short of the nose contact point
