@@ -81,7 +81,20 @@ summary{padding:5px 10px}
 .row input[type=range]{height:16px}
 .row select{padding:2px 6px}
 .check{padding:3px 0 1px}
+.roomy .rows{gap:9px;padding:3px 10px 10px}
+.roomy .check{padding:2px 0}
 .row select{grid-column:2 / 4;width:100%}
+/* dark drop-down lists where the browser lets a page draw them (Safari 27+, Chrome); others keep their own. Mouse computers only: phones keep the system picker. */
+@supports (appearance:base-select){@media (hover:hover) and (pointer:fine){
+select,::picker(select){appearance:base-select}
+select{align-items:center;gap:6px;min-height:23px}
+.file select{min-height:29px}
+select::picker-icon{color:var(--muted);font-size:10px}
+::picker(select){background:#141517;color:var(--fg);border:1px solid #3a3d42;border-radius:8px;padding:4px;margin:3px 0;box-shadow:0 10px 30px rgba(0,0,0,.55);font:500 12.5px var(--sans)}
+select option{padding:4px 12px 4px 6px;border-radius:5px;gap:4px;min-height:0;cursor:pointer;color:var(--fg);background:none}
+select option::checkmark{width:14px;font-size:11px}
+select option:hover,select option:focus-visible{background:var(--accent);color:var(--accent-ink);outline:none}
+}}
 .check{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
 .check input{accent-color:var(--accent)}
 svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-select:none}
@@ -118,7 +131,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.31</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.33</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -245,7 +258,7 @@ const SECTIONS={
  layup:[
   {t:"Base",items:[{sel:["baseMat","Material",()=>baseOpts()]},["baseT","Thickness",.5,2,.1,"basecustom"]]},
   {t:"Edges",grp:"full",items:[{sel:["edgeType","Type",VALID.edgeType]},["edgeH","Height",.5,3,.1,"edgecustom"],["edgeW","Width",.5,3,.1,"edgecustom"]]},
-  {t:"Glass and carbon",items:[{sel:["glassB","Bottom glass",()=>glassOpts()]},{chk:["edgeGlass","6 oz inside-edge glass, bottom"]},{sel:["glassT","Top glass",()=>glassOpts()]},{sel:["carbonOpt","Carbon",Object.keys(CARBON)]}]},
+  {t:"Glass and carbon",roomy:1,items:[{sel:["glassB","Bottom glass",()=>glassOpts()]},{chk:["edgeGlass","6 oz inside-edge glass, bottom"]},{sel:["glassT","Top glass",()=>glassOpts()]},{sel:["carbonOpt","Carbon",Object.keys(CARBON)]}]},
   {t:"Topsheet",items:[{sel:["topType","Finish",VALID.topType]}]},
   {t:"Section",items:[["secX","Section at",-900,900,5]]}],
  graphics:[
@@ -1295,7 +1308,7 @@ function buildPalette(){
     return r;
   };
   SECTIONS[WS].forEach((sec,i)=>{
-    const d=document.createElement("details");d.open=true;d.id="sec_"+i;if(sec.grp)d.dataset.grp=sec.grp;
+    const d=document.createElement("details");d.open=true;d.id="sec_"+i;if(sec.roomy)d.className="roomy";if(sec.grp)d.dataset.grp=sec.grp;
     d.innerHTML=`<summary>${sec.t}</summary>`;const box=document.createElement("div");box.className="rows";
     for(const it of sec.items){
       let el;
