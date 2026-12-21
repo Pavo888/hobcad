@@ -131,7 +131,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.37</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.39</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -1173,8 +1173,8 @@ function b3ensure(host){
   try{B3.r=new T3.WebGLRenderer({canvas:cv,antialias:true});}catch(e){B3.dead=true;return false;}
   host.appendChild(cv);B3.cv=cv;B3.cam=new T3.PerspectiveCamera(26,1,200,12000);
   const ui=document.createElement("div");ui.id="b3ui";ui.style.cssText="position:absolute;inset:0;z-index:2;pointer-events:none";
-  ui.innerHTML=`<div id="b3cap" style="position:absolute;left:14px;top:12px;font:500 13px var(--sans);color:var(--fg)"></div><div style="position:absolute;right:8px;top:8px;display:flex;gap:4px;pointer-events:auto"><button id="b3vid" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save video</button><button id="b3save" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save images</button></div><div style="position:absolute;right:12px;bottom:10px;font:12px var(--mono);color:var(--muted)">drag to spin</div>`;
-  host.appendChild(ui);B3.ui=ui;ui.querySelector("#b3save").addEventListener("click",b3save);ui.querySelector("#b3vid").addEventListener("click",b3video);if(!b3vidType())ui.querySelector("#b3vid").hidden=true;
+  ui.innerHTML=`<div id="b3cap" style="position:absolute;left:14px;top:12px;font:500 13px var(--sans);color:var(--fg)"></div><div style="position:absolute;right:8px;top:8px;display:flex;gap:4px;pointer-events:auto"><button id="b3out" type="button" aria-label="Zoom out" style="padding:4px 11px;background:var(--panel);color:var(--muted)">−</button><button id="b3in" type="button" aria-label="Zoom in" style="padding:4px 11px;background:var(--panel);color:var(--muted)">+</button><button id="b3fit" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Fit</button><button id="b3vid" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save video</button><button id="b3save" type="button" style="padding:4px 11px;background:var(--panel);color:var(--muted)">Save images</button></div><div style="position:absolute;right:12px;bottom:10px;font:12px var(--mono);color:var(--muted)">drag to spin</div>`;
+  host.appendChild(ui);B3.ui=ui;ui.querySelector("#b3save").addEventListener("click",b3save);ui.querySelector("#b3vid").addEventListener("click",b3video);const b3z=k=>{B3.zoom=k?Math.max(.45,Math.min(1.6,B3.zoom*k)):1;};ui.querySelector("#b3in").addEventListener("click",()=>b3z(1/1.25));ui.querySelector("#b3out").addEventListener("click",()=>b3z(1.25));ui.querySelector("#b3fit").addEventListener("click",()=>{b3z(0);B3.tilt=.06;});if(!b3vidType())ui.querySelector("#b3vid").hidden=true;
   cv.addEventListener("pointerdown",e=>{B3.drag={x:e.clientX,y:e.clientY,t:performance.now()};B3.vel=0;try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor="grabbing";});
   cv.addEventListener("pointermove",e=>{const d=B3.drag;if(!d)return;const now=performance.now(),dx=e.clientX-d.x,dt=Math.max(8,now-d.t)/1000;
     B3.yaw+=dx*.011;B3.vel=.6*B3.vel+.4*Math.max(-9,Math.min(9,dx*.011/dt));B3.tilt=Math.max(-.45,Math.min(.45,B3.tilt+(e.clientY-d.y)*.004));B3.drag={x:e.clientX,y:e.clientY,t:now};});
@@ -1227,6 +1227,7 @@ function b3build(g,imgs){
 }
 function b3render(w,h){
   if(!B3.scene)return;const cv=B3.cv,pr=Math.min(2,devicePixelRatio||1);
+  {const on=Math.abs(B3.zoom-1)<.005;if(on!==B3.fz){B3.fz=on;const f=B3.ui.querySelector("#b3fit");f.style.color=on?"var(--accent)":"var(--muted)";f.style.borderColor=on?"var(--accent)":"";}}      // Fit is green while the whole board is in view, like Fit on the drawings
   if(!w){w=cv.clientWidth||800;h=cv.clientHeight||500;if(cv.width!==Math.round(w*pr)||cv.height!==Math.round(h*pr)){B3.r.setPixelRatio(pr);B3.r.setSize(w,h,false);}}
   const cam=B3.cam,fit=B3.L*.56/Math.tan(cam.fov*Math.PI/360),dist=Math.max(fit,fit*.42/(w/h))*B3.zoom;     // the whole board in view, with room to turn in a narrow window
   cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(0,dist*Math.sin(B3.tilt),dist*Math.cos(B3.tilt));cam.lookAt(0,0,0);
