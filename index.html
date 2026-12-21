@@ -131,7 +131,7 @@ svg text{font-family:var(--mono);fill:var(--muted);pointer-events:none;user-sele
 
 <div class="app">
   <header class="top">
-    <div class="brand">H<span>Ø</span>Bcad<small class="build">beta 1.40</small></div>
+    <div class="brand">H<span>Ø</span>Bcad<small class="build">1.42</small></div>
     <nav class="tabs" aria-label="Workspaces">
       <button type="button" class="tab" data-ws="design">Design</button>
       <button type="button" class="tab" data-ws="core">Core</button>
@@ -167,7 +167,7 @@ const URE={Blue:"#0B3CDE",Brown:"#8A4B20",Green:"#009245",Orange:"#F7931D",Purpl
 /* The two core blanks that can be bought: blank size in mm, how each looks (stringer width in mm and strip colours, running the length of the board) and a rough stiffness figure for the flex meter. */
 /* Poplar and the birch core are made to fit the board (fit). sym = laminate colours from the centreline out, mirrored both sides: paulownia, birch under the insert rows, paulownia, then poplar. */
 const WOOD={Poplar:{fit:1,E:10.5,c:["#efe3c9","#e8d8b8","#f1e7d0","#e5d3b0"]},"Birch / Paulownia / Poplar":{fit:1,E:10.5,sym:["#e6e08f","#f3f0ea","#e6e08f"],c:["#e0c492","#d9ba84"]},"Poplar / Paulownia (Junk Supply)":{L:1600,W:310,T:10,w:20,E:7.5,c:["#d3b47c","#e6d6ae","#dabd88","#decb9e"]},"Poplar / Beech (Junk Supply)":{L:1630,W:320,T:9,w:20,E:10.5,c:["#d3b47c","#b48a5c","#dabd88","#a97f52"]},Custom:{custom:1,E:9,c:["#d3b47c","#c8a66c","#dabd88","#c4a064"]}};
-const coreOpts=p=>Object.keys(WOOD).filter(k=>WOOD[k].custom||(isHP(p)?WOOD[k].fit:!WOOD[k].fit));   // HØB Custom offers the two factory cores, home builds the two bought blanks
+const coreOpts=p=>Object.keys(WOOD).filter(k=>WOOD[k].custom||FAC||(isHP(p)?WOOD[k].fit:!WOOD[k].fit));   // HØB Custom offers the two factory cores, home builds the two bought blanks
 function blankOf(p){const b=WOOD[p.coreMat]||WOOD[DEF.coreMat];if(!b.custom&&!b.fit)return b;      // a custom blank is glued up from the laminates chosen and is as long as the board needs
   const abs=p.sidewall==="ABS",wl=p.nl+p.rl+p.tl-(abs?p.nsp+p.tsp:0),m=(abs?0:p.bit)+10;
   const lw=b.fit?20:p.lamW,ln=b.fit?(k=>k%2?k:k+1)(Math.ceil((Math.max(p.nw,p.tw)+10)/20)):p.lamN;
@@ -203,6 +203,7 @@ const MOTYPE=["Vacuum bag","Press, top and bottom"];
 /* Build methods. HØB Custom is the factory route: the page shows the order and nothing else. The two home builds add the cut parts, the cassette and the MDF rib mould. */
 /* Two editions from this one file. The full edition is this file as it stands. The customer edition (the website) is made by build/make.py, which only turns the next line to true: it hides the build menu, the ABS sidewall choice and hickory stringers, and holds every board to HØB Custom, urethane, no hickory. */
 const CUSTOMER=true;   /*EDITION*/
+const HOME=false,FAC=!CUSTOMER&&!HOME;   // beta 1.41: the home builds (MDF rib mould, home press, vacuum bag kit, old cassette, ABS sidewalls) are switched off, not deleted. HOME=true brings them back. FAC = the factory edition: every core, hickory, and the shared cassette plate
 let WHOLE=1;try{if(localStorage.getItem("hobcad.whole")==="0")WHOLE=0;}catch(e){}   // customer edition: the Core page shows the whole core blank unless its tick box is cleared (kept per browser, not per board)
 const BANDITCORE=CUSTOMER?"Birch / Paulownia / Poplar":"Poplar";   // customer edition: both Bandits come with the dearer core
 const BUILDS=["HØB Custom","Home build press","Home build vacuum bag"],isHP=p=>p.build===BUILDS[0];
@@ -210,6 +211,7 @@ const ALU={rho:2.7,E:69000,yield:276,ymin:240,cte:23},PLATE_T=[3,2.5,2],plateR=t
 const EXVIEWS=[["Kit","Parts list"],["Steps","Assembly steps"],["Parts","Cut parts"],["Cassette","Cassette"],["Mould","Mould plans"],["Mould 3D","Mould in 3D"],["Board 3D","Board in 3D"]];
 function normBuild(){                                                   // older saved boards carry the old build names; the mould type follows the build method
   if(CUSTOMER){P.build=BUILDS[0];P.sidewall="Urethane";P.hard=0;P.blank=WHOLE;P.coreShift=0;P.swW=DEF.swW;P.edgeType="Standard";if(!baseOpts().includes(P.baseMat))P.baseMat=baseOpts()[0];}       // customer edition: factory order only; a saved board with ABS or hickory opens as urethane, no hickory
+  if(!HOME){P.build=BUILDS[0];P.sidewall="Urethane";}                    // home builds and ABS are switched off: every board is a factory board with urethane sidewalls
   for(const k of["glassB","glassT"])if(GLASSOLD[P[k]])P[k]=GLASSOLD[P[k]];
   if(P.lamN%2===0)P.lamN++;                                              // a custom core always has an odd count, so one laminate runs up the centre
   if(!BUILDS.includes(P.build))P.build=/vacuum/i.test(P.build)?BUILDS[2]:/^Home/.test(P.build)?BUILDS[1]:BUILDS[0];
@@ -218,7 +220,7 @@ function normBuild(){                                                   // older
   if(!coreOpts(P).includes(P.coreMat))P.coreMat=isHP(P)?"Poplar":"Poplar / Beech (Junk Supply)";
   if(P.casS<20)P.casS=20;
 }
-const VALID={exView:EXVIEWS.map(v=>v[0]),moType:MOTYPE,moSheet:Object.keys(SHEETS),moT:[12,15,18,25],psdDpi:[100,150,200,300],coreMat:Object.keys(WOOD),sidewall:["Urethane","ABS"],baseMat:Object.keys(BASES),baseFin:["Stone grind","Belt grind"],edgeType:["Standard","Custom"],glassB:Object.keys(GLASS),glassT:Object.keys(GLASS),carbonOpt:Object.keys(CARBON),topType:["Matte","Semi-gloss"]};
+const VALID={facView:["Board","Parts","Plate","Mould","Mould 3D"],exView:EXVIEWS.map(v=>v[0]),moType:MOTYPE,moSheet:Object.keys(SHEETS),moT:[12,15,18,25],psdDpi:[100,150,200,300],coreMat:Object.keys(WOOD),sidewall:["Urethane","ABS"],baseMat:Object.keys(BASES),baseFin:["Stone grind","Belt grind"],edgeType:["Standard","Custom"],glassB:Object.keys(GLASS),glassT:Object.keys(GLASS),carbonOpt:Object.keys(CARBON),topType:["Matte","Semi-gloss"]};
 const DEF={
   /* design */ nl:186,rl:1250,tl:187,nw:300,tw:300,type:"radial",r:9800,qt:8000,qc:11000,bias:0,ffw:272,cw:261,bfw:272,ffx:-275,bfx:275,rn:8000,rc:9000,rt:10000,
   stance:550,setback:0,follow:1,camW:1,rows:7,space:20,mirror:1,rrows:7,rspace:20,
@@ -229,7 +231,7 @@ const DEF={
   /* graphics */ gSide:"Top",tS:100,tX:0,tY:0,tR:0,bS:100,bX:0,bY:0,bR:0,bleed:5,
   /* export */ build:"HØB Custom",fmt:"DXF",ex_out:1,ex_base:1,ex_core:1,ex_sw:1,ex_top:1,ex_cprof:1,ex_camber:1,ex_spec:1,ex_mould:1,ex_cas:1,qty:1,hasMould:0,sameTop:0,sameBase:0,
   /* cassette */ casB:3,casM:40,casS:25,casPin:6,casPos:50,casStud:175,casClr:.3,casTop:1,
-  /* mould */ exView:"Kit",moType:"Vacuum bag",moT:18,moSheet:"2440 × 1220",moN:8,moS:200,moH:80,moM:60,moSkin:5,moClr:.15,moBit:6,moP:.9,psdDpi:150};
+  /* mould */ facView:"Board",exView:"Kit",moType:"Vacuum bag",moT:18,moSheet:"2440 × 1220",moN:8,moS:200,moH:80,moM:60,moSkin:5,moClr:.15,moBit:6,moP:.9,psdDpi:150};
 const PRESETS={
   t160:{...DEF,nl:180,rl:1250,tl:180,nw:300,tw:300,type:"radial",r:9800,bias:0,stance:560,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:50,crt:50,tipr:520,tailr:520,coreMat:"Poplar"},
   t155:{...DEF,nl:180,rl:1200,tl:180,nw:296,tw:296,type:"radial",r:8200,bias:0,stance:540,setback:0,nfull:55,nblunt:60,tfull:55,tblunt:60,camber:4,cset:0,crn:40,crt:40,tipr:510,tailr:510,coreMat:"Poplar"},
@@ -249,7 +251,7 @@ const SECTIONS={
   {t:"Camber",items:[["camber","Camber height",-5,10,1],["cset","Camber shift",-300,300,5],{chk:["camW","Camber follows waist"]},["crn","Nose early rise",0,200,5],["crt","Tail early rise",0,150,5],["tipr","Nose kick",250,5000,10],["tailr","Tail kick",250,5000,10]]}],
  core:[
   {t:"Inserts",items:[["rows","Insert rows",1,8,1],{sel:["space","Row spacing",[[20,"20 mm"],[40,"40 mm"]]]},{chk:["mirror","Rear mirrors front"]},["rrows","Rear rows",1,8,1,"rear"],{sel:["rspace","Rear spacing",[[20,"20 mm"],[40,"40 mm"]],"rear"]}]},
-  {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]],"full"]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1,"full"],
+  {t:"Core",items:[{sel:["sidewall","Sidewalls",[["Urethane","Urethane"],["ABS","ABS (home build)"]],"homeb"]},{sel:["swCol","Urethane colour",Object.keys(URE),"ure"]},["swW","Sidewall width",0,30,1,"full"],
     {sel:["coreMat","Core",()=>coreOpts(P)]},["lamN","Laminates",5,41,2,"custom"],["lamW","Laminate width",5,60,1,"custom"],{chk:["hard","Hickory stringers","full"]},
     {chk:["blank",CUSTOMER?"Whole core":"Show blank"]},["bit","+ CNC bit Ø",0,60,1,"ureblank"],["coreShift","Core shift",-200,200,5,"blank"],
     ["nsp","Nose spacer",30,300,5,"abs"],["tsp","Tail spacer",30,300,5,"abs"],{btn:["abstpl","Download glue-up template (PDF)",0,"abs"]},{txt:"Full-size template for gluing the ABS strips and the nose and tail spacer pieces to the core, with the four pin holes marked. One PDF with a full-length page and A4 tiles. Print at 100 %.",grp:"abs"}]},
@@ -268,7 +270,7 @@ const SECTIONS={
     ["bleed","Bleed",0,20,1]]},
   {t:"Template and print file",items:[{btn:["gtpl","Download template (PSD)"]},{btn:["gtplpdf","Download template (PDF)"]},{btn:["gpdf","Download print file (PDF)","go","full"]}]}],
  export:[
-  {t:"Package",grp:"full",items:[{sel:["build","Build",BUILDS]},{sel:["exView","Show",EXVIEWS,"home"]},{sel:["fmt","Drawing format",["DXF","SVG"],"home"]}]},
+  {t:"Package",grp:"homeb",items:[{sel:["build","Build",BUILDS]},{sel:["exView","Show",EXVIEWS,"home"]},{sel:["fmt","Drawing format",["DXF","SVG"],"home"]}]},
   {t:"Parts",grp:"home",items:[{chk:["ex_out","Finished outline"]},{chk:["ex_base","Base, edge subtracted"]},{chk:["ex_core","Core, wood and inserts"]},{chk:["ex_sw","Sidewall channel or ABS strip"]},
     {chk:["ex_top","Print files for artwork (PDF)"]},{chk:["ex_cprof","Core thickness profile (CSV)"]},{chk:["ex_camber","Camber profile (CSV)"]},{chk:["ex_spec","Spec sheet"]},{chk:["ex_cas","Cassette, top sheet and core ears"]},{chk:["ex_mould","Mould ribs, nested on sheets"]}]},
   {t:"Download",grp:"home",items:[{btn:["pkg","Download cut package (zip)","go"]},{txt:"One zip with the kit parts list and assembly steps, a drawing per part, full size in millimetres, the profiles, a spec sheet, and a print PDF for each side that has artwork."},{txt:HOMENOTE}]},
@@ -277,10 +279,14 @@ const SECTIONS={
   {t:"Mould",grp:"home",items:[{sel:["moT","MDF thickness",[[12,"12 mm"],[15,"15 mm"],[18,"18 mm"],[25,"25 mm"]]]},{sel:["moSheet","MDF sheet",Object.keys(SHEETS)]},
     ["moN","Long ribs",3,12,1],["moS","Cross rib spacing",100,400,10],["moH","Rib height",40,200,5],["moM","Margin",20,150,5],["moSkin","Skin",0,10,.5],["moClr","Slot clearance",0,.5,.05],["moBit","Cutter Ø",3,12,.5],["moP","Pressure, bar",.2,6,.05],
     {btn:["mould","Download mould (zip)"]},{txt:"For building at home. The vacuum bag build uses a bottom mould, the home press a top and bottom. Long ribs carry the camber and kicks, cross ribs slot over them halfway at each crossing, so it holds together with no bolts. Slots have dogbone corners for the cutter, and every outside corner is rounded 10 mm so the bag has nothing to catch on. Skin is a bendable sheet (hardboard or thin ply). Its slots drop over tabs on the outer long ribs, and the cassette pegs go through it into notches in the ribs. Every rib is marked to match the plan."}]},
-  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards","noStock"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download build pack (zip)","","full"]},{txt:"The build pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file.",grp:"full"}]}]
+  {t:"Factory",grp:"fac",items:[{sel:["facView","Show",[["Board","Board"],["Parts","Cut parts"],["Plate","Cassette plate"],["Mould","Mould"],["Mould 3D","Mould in 3D"]]]},{btn:["orderF","Download build pack (zip)","go"]},{btn:["mouldF","Download mould files (zip)"]},{btn:["openfile","Open an order file (json)"]},
+    {txt:"The build pack has every drawing for the board: base, core, sidewall channel, the cassette plate holes and the mould struts, with the profiles and a spec sheet."}]},
+  {t:"Cassette plate",grp:"fac",items:[{btn:["plAdd","Add this board to the plate","go","plOff"]},{btn:["plDxf","Download plate drawing (DXF)"]},{btn:["plOffB","Take this board off the plate","","plOn"]},{btn:["plSave","Save plate record"]},{btn:["plLoad","Load plate record"]},
+    {txt:"One 2 mm aluminium plate, 1900 × 420, carries every board. Each board adds 12 plain 4 mm holes, kept 10 mm or more from every hole already there. Add the board to the plate before cutting its core: the four post holes in the core come from the plate."}]},
+  {t:"Factory order",grp:"hp",items:[{price:1},{chk:["hasMould","I already have a mould for this design with HØB Snowboards","noStock"]},{chk:["sameTop","Top graphic is the same as last time","reTop"]},{chk:["sameBase","Base graphic is the same as last time","reBase"]},{btn:["buy","Order board","go"]},{btn:["order","Download build pack (zip)","","homeb"]},{txt:"The build pack has everything the factory needs to build the board: the part drawings, the profiles, a spec sheet, print files for any artwork and the design file.",grp:"homeb"}]}]
 };
 const VIS={prog:()=>P.type==="progressive",radial:()=>P.type==="radial",quad:()=>P.type==="quadratic",spline:()=>P.type==="spline",rear:()=>!P.mirror,
-  full:()=>!CUSTOMER,ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!CUSTOMER&&!!P.blank,ureblank:()=>!CUSTOMER&&P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&hasM(P)&&custArt("Top"),reBase:()=>isHP(P)&&hasM(P)&&custArt("Base"),noStock:()=>!stockMould(P),gstd:()=>!isStd(ART[P.gSide])};
+  full:()=>!CUSTOMER,homeb:()=>!CUSTOMER&&HOME,fac:()=>FAC,plOn:()=>FAC&&plateBook().boards.some(b=>b.key===plateKey(P)),plOff:()=>FAC&&!plateBook().boards.some(b=>b.key===plateKey(P)),ure:()=>P.sidewall==="Urethane",abs:()=>P.sidewall==="ABS",custom:()=>P.coreMat==="Custom",blank:()=>!CUSTOMER&&!!P.blank,ureblank:()=>!CUSTOMER&&P.sidewall==="Urethane"&&!!P.blank,basecustom:()=>P.baseMat==="Custom",edgecustom:()=>P.edgeType==="Custom",gtop:()=>P.gSide==="Top",gbase:()=>P.gSide==="Base",home:()=>!isHP(P),hp:()=>isHP(P),reTop:()=>isHP(P)&&hasM(P)&&custArt("Top"),reBase:()=>isHP(P)&&hasM(P)&&custArt("Base"),noStock:()=>!stockMould(P),gstd:()=>!isStd(ART[P.gSide])};
 /* Build limits: the board can't be made wider or longer than this. */
 const LIMITS={maxWidth:340,maxLength:1715};
 /* One end of the board past the flat running surface, measured along the material: an optional early rise of length E where the bend builds up evenly from flat, then a true circular arc of radius R for the tip length.
@@ -301,7 +307,7 @@ function fitLength(k){                                                  // trims
     for(const key of[k,"rl","nl","tl"]){if(!lo[key])continue;const cut=Math.min(P[key]-lo[key],key==="rl"?Math.ceil(over/5)*5:Math.ceil(over));if(cut>0){P[key]-=cut;break;}}}
   return true;
 }
-let P={...PRESETS.t160},WS="design",SAVEDC=null;const SAVESKIP=["gSide","exView","fmt","secX","blank","psdDpi","moType","name"];
+let P={...PRESETS.t160},WS="design",SAVEDC=null;const SAVESKIP=["gSide","facView","exView","fmt","secX","blank","psdDpi","moType","name"];
 function normType(){                                                    // the blended five-point sidecut is gone: a board saved with it opens as a radial sidecut with the same waist width, in the same place
   if(P.type==="spline"){const g0=geometry(P);P.r=Math.min(30000,Math.max(4000,Math.round(g0.effR/100)*100))||DEF.r;
     P.bias=Math.min(200,Math.max(-200,Math.round((P.bias-(P.follow?P.setback:0))/5)*5));P.type="radial";}
@@ -325,7 +331,7 @@ function stdLook(v){const bd=v==="bandit"||v==="b160";ART.Top=stdTop(bd?6:5);top
 const ART={Top:null,Base:null};                                        // artwork images, held in memory only
 try{const s=JSON.parse(localStorage.getItem("hobcad.design")||"null");if(s&&typeof s==="object")for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=s[k];}catch(e){}
 P.camber=Math.min(10,Math.max(-5,P.camber));normType();normBuild();
-document.querySelector(".build").textContent+=CUSTOMER?" light":" full";   // only the full edition says which one it is; the customer edition shows the plain version number
+(e=>e.textContent=(CUSTOMER?"v":"factory ")+e.textContent)(document.querySelector(".build"));   // the label: "v1.42" in the customer edition, "factory 1.42" in the factory edition
 
 /* ───────── Geometry (pure, mm, x=0 at centre of running length, nose at −x) ───────── */
 function geometry(p){
@@ -618,6 +624,151 @@ function cassette(p,g){
   const st0=stackAt(pins[0].x),k=8,Y1=h+75+Math.max((plateT(p)+st0+p.casTop+4)*k,W/2),Y3=Y1+82;   // one row under the plate: section on the left, top sheet at half size beside it, both standing on Y1
   return{corner,SP,span,xs,xe,L,W,tipN,tipT,xm,pins,studs,plate,pegs,pegD,pegY,pegIn,nw,nd,ed,pd,sd,clr,earR,earM,pocM,slot,fit,dx,grown,stackAt,stPin,earZ,casM0:p.casM-15,pinH,pinOK,studH,kg,topKg,rMin,kickR,bendBar,grow,dT,inMould,widest,pitch,k,Y1,Y3,yE,jE,clrD,below:Y3+9*30+40-176};
 }
+/* The shared cassette plate (factory edition). One 2 mm aluminium plate, 1900 x 420, carries every board shape. The steel edge is glued to the base first, so the pins only locate:
+   12 plain 4 mm holes a board. Four snug pins along each side, 3.5 mm outside the edge (the pin head is 7 mm across); the two nearest the feet carry a 3 mm post that goes up into the urethane and holds the core.
+   Two pins at the nose and two at the tail sit 1 mm clear, for heat growth. A new board's holes are slid along the edge until they are 10 mm or more from every hole already in the plate.
+   The plate record lives in this browser (hobcad.plate) and can be saved to a file. Plate coordinates: zero at the plate centre; the board lies on the centreline with the middle of its material length at the plate centre. */
+const PL={L:1900,W:420,T:2,d:4,head:7,headH:1.8,out:3.5,tipGap:1,post:3,postH:4,gap:10,tipY:60,inn:40,edge:8};
+function plateBook(){try{const o=JSON.parse(localStorage.getItem("hobcad.plate")||"null");if(o&&Array.isArray(o.boards))return o;}catch(e){}return{v:1,boards:[]};}
+function plateKeep(b){try{localStorage.setItem("hobcad.plate",JSON.stringify(b));}catch(e){}}
+const plateKey=p=>SHAPEKEYS.map(k=>p[k]).join("|")+"|"+(p.type==="radial"?p.r:p.type==="quadratic"?p.qt+"/"+p.qc:"");
+const plateLetter=B=>{for(let i=0;;i++){const l=String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):"");if(!B.boards.some(b=>b.letter===l))return l;}};
+const plateName=p=>p.name||((STOCK.find(([n])=>shapeIs(p,n))||[])[1])||"HØB "+Math.round(pressedLen(p)/10);
+function plateHoles(p,g,taken0){
+  const tipN=-g.h-p.nl,tipT=g.h+p.tl,xm=(tipN+tipT)/2,H=[],taken=taken0.slice();let ok=true;
+  const at=(x,sy,out)=>{const hw=halfAt(g,x),d=halfAt(g,x+.5)-halfAt(g,x-.5),n=Math.hypot(1,d);return[x-d/n*out-xm,sy*(hw+out/n)];};
+  const tipX=(end,hw)=>{let a=end<0?tipN:tipT,b=end<0?-g.h:g.h;for(let i=0;i<40;i++){const m=(a+b)/2;if(halfAt(g,m)<hw)a=m;else b=m;}return(a+b)/2;};   // station on the nose or tail curve where the half width is hw
+  const put=(k,f)=>{let q=null;for(let j=0;j<=24;j++){const d=5*Math.ceil(j/2)*(j%2?1:-1),c=f(d);if(!q)q=c;if(taken.every(t=>Math.hypot(c[0]-t[0],c[1]-t[1])>=PL.gap)){q=c;j=99;}else if(j===24)ok=false;}
+    q=[+q[0].toFixed(2),+q[1].toFixed(2),k];H.push(q);taken.push(q);};
+  for(const sy of[1,-1]){
+    put("e",d=>at(-g.h+PL.inn+d,sy,PL.out));put("p",d=>at(p.setback-p.stance/4+d,sy,PL.out));put("p",d=>at(p.setback+p.stance/4+d,sy,PL.out));put("e",d=>at(g.h-PL.inn+d,sy,PL.out));
+    put("t",d=>at(tipX(-1,PL.tipY+d/2),sy,PL.out+PL.tipGap));put("t",d=>at(tipX(1,PL.tipY+d/2),sy,PL.out+PL.tipGap));}
+  return{holes:H,ok};
+}
+function plateNow(p,g){                                                  // this board against the plate record: its own holes if it is on the plate, otherwise where they would go
+  const B=plateBook(),key=plateKey(p),i=B.boards.findIndex(b=>b.key===key),others=B.boards.filter((b,j)=>j!==i),on=i>=0,xm=(p.tl-p.nl)/2;
+  const fresh=on?null:plateHoles(p,g,others.flatMap(b=>b.holes)),holes=on?B.boards[i].holes:fresh.holes,all=others.flatMap(b=>b.holes).concat(holes);
+  let near=1e9;for(let a=0;a<all.length;a++)for(let b=a+1;b<all.length;b++)near=Math.min(near,Math.hypot(all[a][0]-all[b][0],all[a][1]-all[b][1]));
+  const fits=holes.every(q=>Math.abs(q[0])<=PL.L/2-PL.edge&&Math.abs(q[1])<=PL.W/2-PL.edge),cp=coreProfile(p,g),posts=holes.filter(q=>q[2]==="p");
+  const earZ=baseTh(p)+(GLASS[p.glassB]||GLASS.Custom).t+(p.edgeGlass?.2:0),into=PL.headH+PL.postH-earZ,thin=Math.min(...posts.map(q=>cp.t(q[0]+xm)));
+  return{B,on,i,letter:on?B.boards[i].letter:plateLetter(B),name:on?B.boards[i].name:plateName(p),holes,others,xm,near,fits,ok:on||fresh.ok,into,thin,flash:p.bit,count:all.length};
+}
+function plateLines(N){const L=[
+  N.on?`This board is on the plate as board ${N.letter}.`:`This board is not on the plate yet. It would be board ${N.letter}.`,
+  `12 location pins: 4 snug along each side, ${PL.out} mm outside the steel edge, and 2 at the nose and 2 at the tail set ${PL.tipGap} mm clear for heat growth`,
+  `The 4 ringed pins carry a ${PL.post} mm post, ${PL.postH} mm high, up into the urethane just outside the outline. They hold the core (POST_HOLES in the core drawing)`,
+  `Every hole is a plain ${PL.d} mm hole. Pins drop in through the release film: head ${PL.head} mm across, ${PL.headH} mm high`,
+  `Plate ${PL.L} × ${PL.W} × ${PL.T} mm aluminium: ${N.others.length+1} board${N.others.length?"s":""}, ${N.count} holes, the closest two ${f1(Math.floor(N.near*10)/10)} mm apart`,
+  `The steel edge is glued to the base before lay-up. The top sheet has no holes`];
+  if(!N.ok)L.push(`Some holes could not be kept ${PL.gap} mm from the holes already in the plate. This plate is full for this shape`);
+  if(!N.fits)L.push(`This board is too big for the ${PL.L} × ${PL.W} plate`);
+  if(N.flash<PL.out+PL.post/2+2)L.push(`The posts need urethane ${PL.out+PL.post/2+2} mm past the outline. The channel only runs ${N.flash} mm past it: use a bigger CNC bit`);
+  if(N.thin-N.into<1.5)L.push(`The core is only ${f1(N.thin)} mm thick at the posts, and a post goes ${f1(N.into)} mm into it`);
+  L.push(`Pin sizes and the tip gap are working assumptions, not tested`);return L;}
+function drawPlate(C){
+  const{g}=C,N=plateNow(P,g),xm=N.xm,hw=PL.W/2,x0=xm-PL.L/2,x1=xm+PL.L/2;let s="";
+  s+=`<rect x="${x0}" y="${-hw}" width="${PL.L}" height="${PL.W}" rx="10" fill="#7f8792" fill-opacity=".5" stroke="#b9bec6" stroke-width="1.2" ${NS}/>`;
+  s+=`<path d="${path(g.outline)}Z" fill="#2b2e33" fill-opacity=".85" stroke="var(--board-edge)" stroke-width="1.2" ${NS}/>`+holesSvg(g,"#565b63");
+  s+=`<line x1="${xm}" y1="${-hw}" x2="${xm}" y2="${hw}" stroke="#7d828a" stroke-dasharray="10 8" ${NS}/><line x1="${x0}" y1="0" x2="${x1}" y2="0" stroke="#7d828a" stroke-dasharray="14 10" ${NS}/>`;
+  for(const b of N.others)for(const[u,v]of b.holes)s+=`<circle cx="${u+xm}" cy="${v}" r="${PL.d/2}" fill="#16181b" stroke="#9aa0a8" ${NS}/><text x="${u+xm+4}" y="${v+(v<0?-4:11)}" font-size="9">${esc(b.letter)}</text>`;
+  for(const[u,v,k]of N.holes){s+=`<circle cx="${u+xm}" cy="${v}" r="${PL.head/2}" fill="${N.on?"#e8eaee":"none"}" stroke="${N.on?"#111":"var(--accent)"}" stroke-width="1.2" ${NS}/><circle cx="${u+xm}" cy="${v}" r="${PL.d/2}" fill="#16181b"/>`;
+    if(k==="p")s+=`<circle cx="${u+xm}" cy="${v}" r="9" fill="none" stroke="var(--accent)" stroke-width="1.5" ${NS}/>`;}
+  s+=`<text x="${x0}" y="${-hw-14}" font-size="22">cassette plate ${PL.L} × ${PL.W} × ${PL.T} mm, from above. Board ${esc(N.letter)}: ${esc(N.name)}</text>`;
+  s+=`<text x="${x0}" y="${hw+28}" font-size="18">${N.on?"light dots":"green circles"}: this board's 12 pins. green rings: the 4 pins with a core post. small dark holes with a letter: other boards on the plate.</text>`;
+  s+=`<text x="${x0+34}" y="${hw-12}" font-size="18">nose</text><text x="${x1-34}" y="${hw-12}" text-anchor="end" font-size="18">tail</text>`;
+  plateLines(N).forEach((t,i)=>s+=`<text x="${x0}" y="${hw+78+i*30}" font-size="20"${i<1?' style="fill:var(--fg)"':""}>${esc(t)}</text>`);
+  return s;
+}
+function plateDxf(N,g){                                                 // the whole plate: zero at its bottom-left corner, nose end on the left, every board's holes on a layer of their own
+  const xm=N.xm,hw=PL.W/2,x0=xm-PL.L/2,x1=xm+PL.L/2,E=[{layer:"PLATE",pts:roundCorners([[x0,-hw],[x1,-hw],[x1,hw],[x0,hw]],()=>true)},{layer:"CENTRELINE",line:[x0,0,x1,0]},{layer:"BOARD_REF_"+N.letter,pts:g.outline},{layer:"LABELS",text:[x0+40,hw-6,8,"PLATE NOSE END"]}];
+  const add=(b,holes)=>{for(const[u,v,k]of holes){E.push({layer:"PIN_HOLES_"+b,c:[u+xm,v,PL.d/2]},{layer:"LABELS",text:[u+xm+4,v+(v<0?-3:8),4,b+(k==="p"?" POST":"")]});}};
+  for(const b of N.others)add(b.letter,b.holes);add(N.letter,N.holes);
+  return dxfDoc(moveEnts(E,[x0,hw]));
+}
+/* The mould (factory edition): nine identical camber struts of 12 mm MDF that drop into the lengthwise slots of the vacuum table. Sizes follow the vacuum table plans:
+   strut 1980 long, 36 mm down in its slot, nose end hard against the end of the slot; the 1900 stack (skin, under-pad, hot bed, cassette plate) starts 50 mm from that end, so the plate centre is 1000 mm along the strut.
+   The top edge is the board's pressed base curve set lower, square to the curve, by the layers under the base. Past each tip it turns back to level on a 300 mm radius, because the plate runs on past the board. Lowest point 15 mm above the table. s = distance along the strut from its nose end, h = height above the table top. */
+const ST={n:9,t:12,L:1980,pitch:49,slot:36,low:15,lid:120,back:300,lead:50,skin:3,pad:3,bed:2.5,alTop:1,felt:6,sheet:[2440,1220],gap:10};
+function struts(p,g){
+  const under=ST.skin+ST.pad+ST.bed+PL.T,xm=(p.tl-p.nl)/2,X0=g.px(xm)-(ST.lead+PL.L/2),zI=X=>g.z(g.sx(X)),
+    end=(Xt,dir)=>{const m=Math.max(0,zI(Xt)-zI(Xt+dir)),th=Math.atan(m),sn=Math.sin(th),R=ST.back;return d=>d>=R*sn?R*(1-Math.cos(th)):R*(Math.sqrt(1-(sn-d/R)**2)-Math.cos(th));},eN=end(g.X0,1),eT=end(g.X1,-1),
+    zB=X=>X<g.X0?zI(g.X0)+eN(g.X0-X):X>g.X1?zI(g.X1)+eT(X-g.X1):zI(X),raw=[];   // past each tip the plate carries on, so the strut turns back to level on a 300 mm radius: a straight run-on would stand far too tall
+  for(let s=-40;s<=ST.L+40.01;s+=5){const X=X0+s,dz=(zB(X+1)-zB(X-1))/2,n=Math.hypot(1,dz);raw.push([s+dz/n*under,zB(X)-under/n]);}
+  const at=s=>{let i=1;while(i<raw.length-1&&raw[i][0]<s)i++;const a=raw[i-1],b=raw[i];return a[1]+(b[1]-a[1])*(s-a[0])/((b[0]-a[0])||1);};
+  let lo=1e9;for(let s=0;s<=ST.L;s+=5)lo=Math.min(lo,at(s));
+  const top=s=>at(Math.max(0,Math.min(ST.L,s)))-lo+ST.low,pts=[[0,-ST.slot]];let hmax=0;
+  for(let s=0;s<=ST.L+.01;s+=5){const h=top(s);hmax=Math.max(hmax,h);pts.push([s,+h.toFixed(3)]);}pts.push([ST.L,-ST.slot]);
+  const blankH=Math.ceil((ST.slot+hmax)/5)*5,per=Math.max(1,Math.floor((ST.sheet[1]-ST.gap)/(blankH+ST.gap))),sheets=Math.ceil(ST.n/per);
+  const cp=coreProfile(p,g),tipN=-g.h-p.nl,tipT=g.h+p.tl,gB=(GLASS[p.glassB]||GLASS.Custom).t+(p.edgeGlass?.2:0),gT=(GLASS[p.glassT]||GLASS.Custom).t;
+  return{pts,top,hmax,blankH,per,sheets,under,X0,xm,lidNeed:Math.ceil((hmax+25)/5)*5,over:Math.ceil((hmax+25)/5)*5>ST.lid,sOf:x=>g.px(x)-X0,thick:x=>baseTh(p)+gB+cp.t(Math.max(tipN,Math.min(tipT,x)))+gT+p.topT,noseS:g.X0-X0,tailS:g.X1-X0};
+}
+function strutLines(S){const L=[
+  `${ST.n} camber struts, all the same: ${ST.t} mm MDF, blank ${ST.L} × ${S.blankH} mm. ${S.per>=ST.n?"All nine":S.per+" at a time"} fit a ${ST.sheet[0]} × ${ST.sheet[1]} sheet: ${S.sheets} sheet${S.sheets>1?"s":""}`,
+  `Each strut drops ${ST.slot} mm into its table slot, nose end hard against the end of the slot. Slots at ${ST.pitch} mm centres`,
+  `Top edge = the board's base curve, set ${f1(S.under)} mm lower for the skin (${ST.skin}), under-pad (${ST.pad}), hot bed (${ST.bed}) and cassette plate (${PL.T})`,
+  `Past each tip the top edge turns back to level on a ${ST.back} mm radius, so the plate is held all the way to its ends`,
+  `Lowest point ${ST.low} mm above the table, highest ${f1(S.hmax)} mm. Nose tip ${Math.round(S.noseS)} mm from the strut's nose end`];
+  if(S.over)L.push(`The lid must be ${S.lidNeed} mm deep for this board. The table plans draw it ${ST.lid} mm deep: too shallow`);
+  L.push(`Slot depth, pitch and layer sizes come from the vacuum table plans. Not tested`);return L;}
+function drawStruts(C){
+  const{g}=C,S=struts(P,g),x0=-ST.L/2,Y0=-80,k=4;let s="";
+  s+=`<text x="${x0}" y="${Y0-S.hmax-62}" font-size="22" style="fill:var(--fg)">camber strut, side view, true scale. Nine the same, ${ST.t} mm MDF, blank ${ST.L} × ${S.blankH} mm</text>`;
+  s+=`<path d="${path(S.pts.map(([a,h])=>[x0+a,Y0-h]))}Z" fill="#a9783f" fill-opacity=".85" stroke="var(--board-edge)" stroke-width="1.2" ${NS}/>`;
+  s+=`<line x1="${x0-60}" y1="${Y0}" x2="${x0+ST.L+60}" y2="${Y0}" stroke="#b9bec6" stroke-dasharray="10 6" ${NS}/><text x="${x0+ST.L+66}" y="${Y0+6}" font-size="16">table top</text>`;
+  for(const[a,t]of[[S.noseS,"nose tip"],[S.tailS,"tail tip"],[ST.lead,"plate"],[ST.lead+PL.L,"plate"]])s+=`<line x1="${x0+a}" y1="${Y0-S.top(a)-4}" x2="${x0+a}" y2="${Y0-S.top(a)-22}" stroke="#7d828a" ${NS}/><text x="${x0+a}" y="${Y0-S.top(a)-27}" text-anchor="middle" font-size="14">${t}</text>`;
+  s+=`<text x="${x0}" y="${Y0+ST.slot+24}" font-size="16">nose end, against the end of the slot</text><text x="${x0+ST.L}" y="${Y0+ST.slot+24}" text-anchor="end" font-size="16">${ST.slot} mm of the strut sits in the slot</text>`;
+  /* slice across the stack at the middle of the board: true width, heights ×k */
+  const cx=-560,Ys=340,sm=S.sOf(S.xm),hm=S.top(sm),hf=halfAt(g,S.xm),th=S.thick(S.xm),bar=(w,z0,t,fill,ex="")=>`<rect x="${cx-w/2}" y="${Ys-(z0+t)*k}" width="${w}" height="${t*k}" fill="${fill}" ${ex}/>`,leg=[];
+  s+=`<rect x="${cx-450}" y="${Ys}" width="900" height="${54*k}" fill="#dcc59f" fill-opacity=".55" stroke="var(--board-edge)" ${NS}/>`;
+  for(let i=0;i<ST.n;i++){const d=(i-(ST.n-1)/2)*ST.pitch;s+=`<rect x="${cx+d-ST.t/2}" y="${Ys-hm*k}" width="${ST.t}" height="${(hm+ST.slot)*k}" fill="#a9783f" stroke="var(--board-edge)" ${NS}/>`;}
+  let z=hm;const lay=[["Skin",PL.W,ST.skin,"#c9a877"],["Under-pad",PL.W,ST.pad,"#9a6a5a"],["Hot bed",PL.W,ST.bed,"#d9603b"],["Cassette plate",PL.W,PL.T,"#b9bec6"],["Board",2*hf,th,"#78a78c"],["Aluminium top sheet",PL.W-40,ST.alTop,"#d5d9df"],["Felt blanket",PL.W+40,ST.felt,"#e9e6dc"]];
+  for(const[n,w,t,c]of lay){s+=bar(w,z,t,c,`stroke="#111" stroke-width=".6" ${NS}`);leg.push([n,t,c]);z+=t;}
+  s+=`<text x="${cx-450}" y="${Ys-z*k-22}" font-size="20" style="fill:var(--fg)">the layers, sliced across the middle of the board. True width, heights ×${k}</text>`;
+  const lx=cx+520,rows=[["Membrane, in the lid","","#555"],...leg.slice().reverse().map(([n,t,c])=>[n,f1(t)+" mm",c]),["Camber struts, "+ST.n,ST.t+" mm MDF","#a9783f"],["Table","","#dcc59f"]];
+  rows.forEach(([n,t,c],i)=>s+=`<rect x="${lx}" y="${Ys-z*k+i*30-14}" width="22" height="16" fill="${c}" stroke="#111" stroke-width=".6" ${NS}/><text x="${lx+34}" y="${Ys-z*k+i*30}" font-size="18">${esc(n)}${t?", "+t:""}</text>`);
+  s+=`<text x="${lx}" y="${Ys-z*k+rows.length*30+6}" font-size="16">top of the list is the top of the stack. Release film goes under and over the board.</text>`;
+  strutLines(S).forEach((t,i)=>s+=`<text x="${x0}" y="${Ys+54*k+50+i*30}" font-size="20"${S.over&&/too shallow/.test(t)?' style="fill:var(--warn)"':""}>${esc(t)}</text>`);
+  return s;
+}
+function strutFiles(stem,g){                                             // one strut, the nine nested on MDF sheets, and the profile as a table. Zero at the strut's bottom-left corner: nose end, slot floor
+  const S=struts(P,g),F=[],fl=([a,h])=>[a,-h],one=S.pts.map(fl),name=plateName(P).replace(/[^\x20-\x7e]/g,"").trim()||"HOB";
+  F.push([`${stem}-mould-strut.dxf`,dxfDoc(moveEnts([{layer:"STRUT_CUT",pts:one},{layer:"TABLE_TOP_REF",line:[0,0,ST.L,0]},{layer:"LABELS",text:[40,ST.slot-14,8,"NOSE END  "+name]}],[0,ST.slot]))]);
+  const E=[],bh=S.blankH,row=bh+ST.gap;
+  for(let k=0;k<S.sheets;k++){const ox=k*(ST.sheet[0]+100);E.push({layer:"MDF_SHEET_REF",pts:[[ox,0],[ox+ST.sheet[0],0],[ox+ST.sheet[0],-ST.sheet[1]],[ox,-ST.sheet[1]]]});
+    for(let i=0;i<S.per&&k*S.per+i<ST.n;i++){const dy=-(ST.gap+ST.slot+i*row),dx=ox+(ST.sheet[0]-ST.L)/2;E.push({layer:"STRUT_CUT",pts:one.map(([a,b])=>[a+dx,b+dy])},{layer:"LABELS",text:[dx+40,dy+ST.slot-14,8,"NOSE END  "+name+"  "+(k*S.per+i+1)]});}}
+  F.push([`${stem}-mould-struts-on-sheet.dxf`,dxfDoc(E)]);
+  let c="s_from_nose_end_mm,height_above_table_mm,height_above_slot_floor_mm\r\n";for(let a=0;a<=ST.L;a+=10)c+=`${a},${S.top(a).toFixed(2)},${(S.top(a)+ST.slot).toFixed(2)}\r\n`;
+  F.push([`${stem}-mould-strut-profile.csv`,c]);
+  F.push([`${stem}-mould-notes.txt`,[`HØBcad mould notes`,`Board: ${plateName(P)}`,``,...strutLines(S).map(t=>t+"."),``,`Stack, bottom up: struts in the table slots, skin ${ST.skin} mm, under-pad ${ST.pad} mm, hot bed ${ST.bed} mm, release film, cassette plate ${PL.T} mm with its pins, board, release film, aluminium top sheet ${ST.alTop} mm, felt ${ST.felt} mm, membrane.`,
+    `The stack (${PL.L} long) starts ${ST.lead} mm from the strut's nose end. The board sits with the middle of its length at the middle of the plate.`,`Drawings are full size in millimetres. In the strut drawing zero is the bottom-left corner: nose end, slot floor.`,`Generated by HØBcad. Check every file in your CAM program before cutting.`].join("\r\n")+"\r\n"]);
+  return F;
+}
+function buildStrut3d(S,g){                                              // the new mould in 3D: table, nine struts, skin, pad and hot bed, cassette plate with its pins, and the board
+  const T3=THREE,lam=(c,o={})=>new T3.MeshLambertMaterial(Object.assign({color:c,flatShading:true,side:T3.DoubleSide},o)),lineM=new T3.LineBasicMaterial({color:0x5a4020,transparent:true,opacity:.75});
+  const shape=pts=>{const q=new T3.Shape();pts.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath();return q;};
+  const ext=(pts,depth,map)=>{const geo=new T3.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:false,curveSegments:1}),a=geo.attributes.position;
+    for(let i=0;i<a.count;i++){const q=map(a.getX(i),a.getY(i),a.getZ(i));a.setXYZ(i,q[0],q[1],q[2]);}a.needsUpdate=true;geo.computeVertexNormals();return geo;};
+  const sc=new T3.Scene(),gTab=new T3.Group(),gStr=new T3.Group(),gSkin=new T3.Group(),gCas=new T3.Group(),gBd=new T3.Group(),x0=-(ST.lead+PL.L/2);
+  const put=(geo,mat,grp,edges)=>{grp.add(new T3.Mesh(geo,mat));if(edges)grp.add(new T3.LineSegments(new T3.EdgesGeometry(geo,35),lineM));};
+  const box=new T3.BoxGeometry(2400,54,900);box.translate(0,-27.3,0);put(box,lam(0xe6dcc6),gTab,1);
+  for(let i=0;i<ST.n;i++){const zc=(i-(ST.n-1)/2)*ST.pitch;put(ext(S.pts,ST.t,(u,v,e)=>[x0+u,v,zc-ST.t/2+e]),lam(0xb98850),gStr,1);}
+  const band=(z0,t,W)=>{const u=[],d=[];for(let a=ST.lead;a<=ST.lead+PL.L+.01;a+=10){u.push([a,S.top(a)+z0+t]);d.push([a,S.top(a)+z0]);}return ext([...u,...d.reverse()],W,(x,y,e)=>[x0+x,y,e-W/2]);};
+  put(band(0,ST.skin,PL.W),lam(0xc9a877),gSkin);put(band(ST.skin,ST.pad,PL.W),lam(0x9a6a5a),gSkin);put(band(ST.skin+ST.pad,ST.bed,PL.W),lam(0xd9603b),gSkin);
+  put(band(S.under-PL.T,PL.T,PL.W),lam(0xaab0b9),gCas);
+  const N=plateNow(P,g),matPn=lam(0xf2f3f5);
+  for(const[u,v,k]of N.holes){const a=S.sOf(u+S.xm),h=PL.headH+(k==="p"?PL.postH:0),m=new T3.Mesh(new T3.CylinderGeometry(k==="p"?PL.post/2+1:PL.head/2,PL.head/2,h,16),matPn);m.position.set(x0+a,S.top(a)+S.under+h/2,v);gCas.add(m);}
+  {const pts=g.outline.map(([x,y])=>[x0+S.sOf(x),y]),inv=X=>g.sx(X-x0+S.X0),f0=X=>S.top(X-x0)+S.under,f1=X=>f0(X)+S.thick(inv(X)),pos=[],idx=[],b=bbox(pts),step=12,xe=b.x+b.w;   // the board bent over the mould, in narrow strips so it follows the curve
+    for(const f of[f0,f1])for(let a=b.x;a<xe-1e-6;a+=step){const pc=clipX(pts,a,Math.min(a+step,xe));if(pc.length<3)continue;
+      const tris=T3.ShapeUtils.triangulateShape(pc.map(q=>new T3.Vector2(q[0],q[1])),[]),o=pos.length/3;for(const[x,y]of pc)pos.push(x,f(x),y);for(const t of tris)idx.push(o+t[0],o+t[1],o+t[2]);}
+    const dn=[];pts.forEach((a,i)=>{const c=pts[(i+1)%pts.length],n=Math.max(1,Math.ceil(Math.abs(c[0]-a[0])/step));for(let j=0;j<n;j++)dn.push([a[0]+(c[0]-a[0])*j/n,a[1]+(c[1]-a[1])*j/n]);});
+    dn.forEach((a,i)=>{const c=dn[(i+1)%dn.length],o=pos.length/3;pos.push(a[0],f0(a[0]),a[1],c[0],f0(c[0]),c[1],c[0],f1(c[0]),c[1],a[0],f1(a[0]),a[1]);idx.push(o,o+1,o+2,o,o+2,o+3);});
+    const geo=new T3.BufferGeometry();geo.setAttribute("position",new T3.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();gBd.add(new T3.Mesh(geo,lam(0x78a78c)));}
+  const grid=new T3.GridHelper(3600,36,0x3d4148,0x25282c);grid.position.y=-55;
+  sc.add(new T3.AmbientLight(0xffffff,.62));const d1=new T3.DirectionalLight(0xffffff,.8);d1.position.set(-.4,1,.7);sc.add(d1);const d2=new T3.DirectionalLight(0xffffff,.35);d2.position.set(.8,.4,-.6);sc.add(d2);
+  sc.add(grid,gTab,gStr,gSkin,gCas,gBd);
+  if(V3.scene)V3.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  V3.scene=sc;V3.skins=[];V3.groups={fac:[gStr,gSkin,gCas,gBd]};V3.tgt0=30;V3.tgt=[0,30,0];
+}
 function cassetteLines(C){return[
   `Cassette plate ${Math.round(C.L)} × ${C.W} × ${f1(plateT(P))} mm 6061-T6 aluminium, about ${f1(C.kg)} kg`,
   `4 locating pins Ø${C.pd} mm, ${C.corner?"one in each outside corner of the spacer pieces":C.dx+" mm either side of the stance centre"}, standing ${f1(C.pinH)} mm, up through the topsheet (the board is ${f1(C.stPin)} mm thick there)`,
@@ -802,8 +953,8 @@ function drawExport(C){                                                // each p
   s+=row(0,"Base",pt.base,/black/.test(P.baseMat)?"#141516":"#2a2c31",art("Base",pt.base,"clE0")+`<path d="${path(pt.base)}Z" ${cut}/>`);
   const ears=C.C&&P.ex_cas?C.C.pins:[];
   const cb=bbox(g.outline.concat(...ears.map(q=>q.pocket),...pt.sp.map(q=>q.rect))),csw=Math.ceil((cb.w+2*M)/10)*10,hk=P.hard?[10,-30].map(y=>`<rect x="${cb.x+cb.w/2-csw/2}" y="${y}" width="${csw}" height="20" fill="url(#hard)"/>`).join(""):"";   // hickory stringers run the length of the blank under both insert rows
-  s+=row(1,"Core",g.outline.concat(...ears.map(q=>q.pocket),...pt.sp.map(q=>q.rect)),"url(#wood)",hk+`<path d="${path(pt.chanOut)}Z ${path(pt.woodFull)}Z" fill-rule="evenodd" fill="${swc}"/>`+pt.sp.map(sp=>`<path d="${path(sp.rect)}Z" fill="#3b3e44" ${cut}/>`).join("")+ears.map(q=>(abs?"":`<path d="${path(q.pocket)}Z" fill="${swc}"/><path d="${path(q.ear)}Z" fill="none" stroke="var(--board-edge)" stroke-dasharray="4 4" ${NS}/>`)+(q.slot?`<path d="${path(slotPts(q.x,q.y,C.C.pd/2,C.C.slot))}Z" fill="#17181a"/>`:`<circle cx="${q.x}" cy="${q.y}" r="${C.C.pd/2}" fill="#17181a"/>`)).join("")+holesSvg(g,"#6b5230")+`<path d="${path(g.outline)}Z" ${abs?`fill="none" stroke="var(--fg)" stroke-dasharray="5 6" ${NS}`:cut}/>`+(abs?`<path d="${path(pt.wood)}Z" ${cut}/>`:""));
-  s+=`<text x="${x0}" y="${step+maxHW+32}" font-size="20">Dashed rectangles are the sheets of material, with a ${M} mm margin. Solid lines are the cuts. ${esc(P.build)}.</text><text x="${x0}" y="${step+maxHW+58}" font-size="20">The topsheet is printed, not cut. It is trimmed after pressing.</text>`;
+  s+=row(1,"Core",g.outline.concat(...ears.map(q=>q.pocket),...pt.sp.map(q=>q.rect)),"url(#wood)",hk+`<path d="${path(pt.chanOut)}Z ${path(pt.woodFull)}Z" fill-rule="evenodd" fill="${swc}"/>`+pt.sp.map(sp=>`<path d="${path(sp.rect)}Z" fill="#3b3e44" ${cut}/>`).join("")+ears.map(q=>(abs?"":`<path d="${path(q.pocket)}Z" fill="${swc}"/><path d="${path(q.ear)}Z" fill="none" stroke="var(--board-edge)" stroke-dasharray="4 4" ${NS}/>`)+(q.slot?`<path d="${path(slotPts(q.x,q.y,C.C.pd/2,C.C.slot))}Z" fill="#17181a"/>`:`<circle cx="${q.x}" cy="${q.y}" r="${C.C.pd/2}" fill="#17181a"/>`)).join("")+(FAC?plateNow(P,g).holes.filter(q=>q[2]==="p").map(q=>`<circle cx="${q[0]+(P.tl-P.nl)/2}" cy="${q[1]}" r="2.6" fill="#17181a" stroke="var(--accent)" ${NS}/>`).join(""):"")+holesSvg(g,"#6b5230")+`<path d="${path(g.outline)}Z" ${abs?`fill="none" stroke="var(--fg)" stroke-dasharray="5 6" ${NS}`:cut}/>`+(abs?`<path d="${path(pt.wood)}Z" ${cut}/>`:""));
+  s+=`<text x="${x0}" y="${step+maxHW+32}" font-size="20">Dashed rectangles are the sheets of material, with a ${M} mm margin. Solid lines are the cuts. ${FAC?"Rings on the core edge: the four post holes.":esc(P.build)+"."}</text><text x="${x0}" y="${step+maxHW+58}" font-size="20">The topsheet is printed, not cut. It is trimmed after pressing.</text>`;
   return s;
 }
 function drawMould(C){                                                 // plan of the rib grid, a long rib at true scale, cross ribs, the skin, the peg and tab details and the press load
@@ -969,7 +1120,7 @@ function drawSteps(C){                                                 // one pi
   });
   return s;
 }
-const WSDRAW={design:drawDesign,core:drawCore,layup:drawLayup,graphics:drawGraphics,export:C=>C.M?drawMould(C):isHP(P)?drawOrder(C):C.KIT?(P.exView==="Kit"?drawKit(C):drawSteps(C)):P.exView==="Cassette"?drawCassette(C):drawExport(C)};
+const WSDRAW={design:drawDesign,core:drawCore,layup:drawLayup,graphics:drawGraphics,export:C=>C.M?drawMould(C):isHP(P)?(!FAC||P.facView==="Board"?drawOrder(C):P.facView==="Plate"?drawPlate(C):P.facView==="Parts"?drawExport(C):drawStruts(C)):C.KIT?(P.exView==="Kit"?drawKit(C):drawSteps(C)):P.exView==="Cassette"?drawCassette(C):drawExport(C)};
 
 function loadDesign(...a){for(const k in FLAT0)FLAT0[k]=NaN;return loadDesign0(...a);}
 const FLAT0={cfe:NaN,cfx:NaN,cre:NaN,crx:NaN};
@@ -996,10 +1147,12 @@ function draw(){
   if(held)sync();
   if(hpSw){const e=$("s_sidewall");if(e)e.value="Urethane";groups();setTimeout(()=>$("note").textContent="Sidewalls set to urethane: HØB Custom boards are urethane only.",0);}
   const h=g.h,x0=-h-P.nl,x1=h+P.tl,maxHW=Math.max(P.nw,P.tw,LIMITS.maxWidth)/2+6,widest=Math.max(g.maxWn,g.maxWt,g.maxWs),atLimit=widest>LIMITS.maxWidth-1;
-  const HP=WS==="export"&&isHP(P),MO=WS==="export"&&!HP&&P.exView.startsWith("Mould")?mould(P,g):null,CV=WS==="export"&&!HP&&P.exView==="Cassette",CA=WS==="export"&&!HP&&(CV||P.ex_cas)?cassette(P,g):null,KIT=WS==="export"&&!HP&&(P.exView==="Kit"||P.exView==="Steps")?kit(P,g):null,pad=70,below=MO?MO.below:CV?CA.below:HP?230:{design:260,core:300,layup:330,graphics:60,export:(2*maxHW+110)+70}[WS];
+  const HP=WS==="export"&&isHP(P),MO=WS==="export"&&!HP&&P.exView.startsWith("Mould")?mould(P,g):null,CV=WS==="export"&&!HP&&P.exView==="Cassette",CA=WS==="export"&&!HP&&(CV||P.ex_cas)?cassette(P,g):null,KIT=WS==="export"&&!HP&&(P.exView==="Kit"||P.exView==="Steps")?kit(P,g):null,pad=70,PV=HP&&FAC&&P.facView==="Plate",FP=HP&&FAC&&P.facView==="Parts",FM=HP&&FAC&&P.facView.startsWith("Mould"),below=MO?MO.below:CV?CA.below:PV?PL.W/2-maxHW+400:FM?760-maxHW:HP&&!FP?230:{design:260,core:300,layup:330,graphics:60,export:(2*maxHW+110)+70}[WS];
   let vx=x0-pad,vw=x1-x0+pad*2+(WS==="layup"?120:0),planTop=-maxHW-80,profY=maxHW+(WS==="core"?240:190);
   const tipUp=WS==="design"?Math.max(0,Math.max(g.noseH,g.tailH)*ZX-110):0;profY+=tipUp;                // tall tips push the side profile down so it never runs into the plan
   if(CV){vx=Math.min(vx,CA.xs-50);vw=Math.max(x1+pad,CA.xe+50)-vx;planTop=Math.min(planTop,-CA.W/2-60);}
+  if(FM){vx=-1120;vw=2240;planTop=-260;}
+  if(PV){const xm=(P.tl-P.nl)/2;vx=Math.min(vx,xm-PL.L/2-60);vw=Math.max(x1+pad,xm+PL.L/2+60)-vx;planTop=Math.min(planTop,-PL.W/2-80);}
   if(MO){vx=Math.min(vx,MO.xs-50);vw=Math.max(x1+pad,MO.xs+(MO.W+90)*3,MO.xe+50)-vx;planTop=Math.min(planTop,-MO.W/2-95);}
   if(KIT){vx=-940;vw=1880;planTop=-60;}                                 // the parts list and the steps are pages, not drawings to scale
   let vh=KIT?(P.exView==="Kit"?KIT.h:Math.ceil(kitSteps(KIT.M).length/2)*STEPH+70):maxHW+below+tipUp-planTop;
@@ -1038,7 +1191,7 @@ function draw(){
   let dpi=0,needPx=0;
   if(WS==="graphics"){const b=artBox(g,P.gSide);if(b&&!b.a.std){dpi=b.a.w/(b.w/25.4);needPx=Math.ceil(b.w/25.4*150);}   // print resolution at the size the image is placed
     extra=`<span>Side <b>${esc(P.gSide)}</b></span><span>Bleed <b>${P.bleed} mm</b></span>`+(b&&!b.a.std?`<span>Print <b${dpi<150?' style="color:var(--warn)"':""}>${Math.round(dpi)} dpi${dpi<150?", too low":""}</b></span>`:"");}
-  if(WS==="export")extra=KIT?`<span>Kit <b>${KIT.rows.filter(r=>!r.sec).length} lines, ${kitSteps(KIT.M).length} steps</b></span><span>MDF sheets <b>${KIT.M.nest.sheets.length}</b></span><span>Build <b>${esc(P.build)}</b></span>`:MO?`<span>Ribs <b>${MO.ribs.length} (${MO.ly.length} long + ${MO.cx.length} cross${MO.press?", top and bottom":""})</b></span><span>MDF sheets <b>${MO.press?`${MO.nB} bottom + ${MO.nT} top, ${MO.nest.sheets.length} total`:MO.nest.sheets.length}</b></span><span>Load <b>${f1(MO.Fb/1000)} kN on the board, ${f1(MO.Fm/1000)} kN on the mould</b></span>`:CV?`<span>Cassette <b>${Math.round(CA.L)} × ${CA.W} × ${f1(plateT(P))} mm</b></span><span>Pins <b>4 locating + ${CA.studs.length} edge</b></span><span>Plate <b>${f1(CA.kg)} kg</b></span>`:HP?`<span>Build <b>${esc(P.build)}</b></span>`:`<span>Base inset <b>${f1(P.edgeW)} mm</b></span><span>Format <b>${esc(P.fmt)}</b></span><span>Build <b>${esc(P.build)}</b></span>`;
+  if(WS==="export")extra=KIT?`<span>Kit <b>${KIT.rows.filter(r=>!r.sec).length} lines, ${kitSteps(KIT.M).length} steps</b></span><span>MDF sheets <b>${KIT.M.nest.sheets.length}</b></span><span>Build <b>${esc(P.build)}</b></span>`:MO?`<span>Ribs <b>${MO.ribs.length} (${MO.ly.length} long + ${MO.cx.length} cross${MO.press?", top and bottom":""})</b></span><span>MDF sheets <b>${MO.press?`${MO.nB} bottom + ${MO.nT} top, ${MO.nest.sheets.length} total`:MO.nest.sheets.length}</b></span><span>Load <b>${f1(MO.Fb/1000)} kN on the board, ${f1(MO.Fm/1000)} kN on the mould</b></span>`:CV?`<span>Cassette <b>${Math.round(CA.L)} × ${CA.W} × ${f1(plateT(P))} mm</b></span><span>Pins <b>4 locating + ${CA.studs.length} edge</b></span><span>Plate <b>${f1(CA.kg)} kg</b></span>`:PV?(N=>`<span>Plate <b>${N.others.length+(N.on?1:0)} board${N.others.length+(N.on?1:0)===1?"":"s"}, ${N.count-(N.on?0:12)} holes</b></span><span>This board <b>${N.on?"board "+esc(N.letter):"not on the plate"}</b></span>`)(plateNow(P,g)):HP?`<span>Build <b>${esc(P.build)}</b></span>`:`<span>Base inset <b>${f1(P.edgeW)} mm</b></span><span>Format <b>${esc(P.fmt)}</b></span><span>Build <b>${esc(P.build)}</b></span>`;
   const sv=P.name?(SAVEDC||(SAVEDC=savedBoards()))[P.name]:null,same=sv&&Object.keys(DEF).every(k=>SAVESKIP.includes(k)||sv[k]===undefined||sv[k]===P[k]||(k==="build"&&!BUILDS.includes(sv[k])&&isHP(P)));
   const saved=sv?`<span><b>${esc(P.name)}${same?"":"*"}</b></span>`:"";      // the name shows once the board is saved, and says so when the design has moved on since
   $("stats").innerHTML=`${saved}<span>Length <b>${f1(g.pressed/10)} cm</b></span><span>Running <b>${P.rl} mm</b></span><span>Widths <b>${P.nw} / ${Math.round(g.waist)} / ${P.tw} mm</b></span><span>Sidecut <b>${rad}</b></span>`+extra;
@@ -1084,7 +1237,7 @@ function ensure3d(host){
   [["skin","Skin"],["cas","Cassette"],["board","Board"],["expl","Exploded"]].forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.dataset.k=k;b.style.cssText="padding:2px 9px;background:var(--panel);color:var(--muted)";
     b.addEventListener("click",()=>{V3[k]=V3[k]?0:1;apply3d();});bar.appendChild(b);});
   const rb=document.createElement("button");rb.type="button";rb.textContent="Reset view";rb.style.cssText="padding:2px 9px;background:var(--panel);color:var(--muted)";
-  rb.addEventListener("click",()=>{V3.yaw=-.62;V3.pitch=.48;V3.dist=V3.last?V3.last.M.L*1.35:2400;render3d();});bar.appendChild(rb);
+  rb.addEventListener("click",()=>{V3.yaw=-.62;V3.pitch=.48;V3.dist=V3.last&&V3.last.M?V3.last.M.L*1.35:2700;render3d();});bar.appendChild(rb);
   const hint=document.createElement("div");hint.textContent="drag to turn, scroll to zoom";hint.style.cssText="position:absolute;right:10px;top:12px;z-index:2;font:12px var(--mono);color:var(--muted);pointer-events:none";host.appendChild(hint);V3.hint=hint;
   host.appendChild(bar);V3.bar=bar;
   let d=null;
@@ -1131,7 +1284,10 @@ function build3d(M,g){
   V3.scene=sc;V3.groups={top,mid,botLong,topCross,casG,pegG,tshG};V3.tgt0=(M.press?M.topOff+60:M.surf(0)+10)/2;V3.tgt=[0,V3.tgt0,0];
 }
 function apply3d(){
-  if(!V3.scene)return;const e=V3.expl?P.moH*1.4:0,G=V3.groups;                 // exploded: each long rib lifts out of its slots, then skin, pegs, cassette plate, board, top sheet and the top mould in turn
+  if(!V3.scene)return;
+  if(V3.groups.fac){const[a,b,c,d]=V3.groups.fac,e=V3.expl?90:0;b.visible=!!V3.skin;c.visible=!!V3.cas;d.visible=!!V3.board;a.position.y=e;b.position.y=2*e;c.position.y=3*e;d.position.y=4*e;V3.tgt[1]=V3.tgt0+2*e;
+    V3.bar.querySelectorAll("button[data-k]").forEach(q=>{const on=!!V3[q.dataset.k];q.style.color=on?"var(--accent)":"var(--muted)";q.style.borderColor=on?"var(--accent)":"var(--line)";});render3d();return;}
+  const e=V3.expl?P.moH*1.4:0,G=V3.groups;                 // exploded: each long rib lifts out of its slots, then skin, pegs, cassette plate, board, top sheet and the top mould in turn
   V3.skins.forEach(m=>m.visible=!!V3.skin);G.mid.visible=!!V3.board;G.casG.visible=G.pegG.visible=G.tshG.visible=!!V3.cas;
   G.botLong.position.y=e;if(V3.skins[0])V3.skins[0].position.y=2*e;G.pegG.position.y=2.7*e;G.casG.position.y=3.4*e;G.mid.position.y=4.2*e;G.tshG.position.y=5*e;G.top.position.y=6.2*e;if(V3.skins[1])V3.skins[1].position.y=-.6*e;G.topCross.position.y=e;
   V3.tgt[1]=V3.tgt0+(V3.expl?3*e:0);
@@ -1147,12 +1303,13 @@ function render3d(){
   V3.r.render(V3.scene,V3.cam);
 }
 function show3d(M,g){
-  const host=document.querySelector(".draw"),on=!!M&&P.exView==="Mould 3D";
+  const host=document.querySelector(".draw"),fac=FAC&&WS==="export"&&isHP(P)&&P.facView==="Mould 3D",on=fac||(!!M&&P.exView==="Mould 3D");
   $("zin").parentNode.style.display=on?"none":"";
   if(!on){if(V3.cv){V3.cv.style.display="none";V3.bar.style.display="none";V3.hint.style.display="none";}return;}
-  V3.last={M,g};
-  loadThree().then(()=>{if(!V3.last||P.exView!=="Mould 3D"||WS!=="export")return;
+  V3.last=fac?{S:struts(P,g),g,fac:1}:{M,g};
+  loadThree().then(()=>{if(!V3.last||WS!=="export"||(V3.last.fac?!(FAC&&isHP(P)&&P.facView==="Mould 3D"):P.exView!=="Mould 3D"))return;
     ensure3d(host);const{M:m,g:gg}=V3.last;
+    if(V3.last.fac){const key="F"+JSON.stringify([P,plateNow(P,gg).holes]);V3.cv.style.display="";V3.bar.style.display="flex";V3.hint.style.display="";if(key!==V3.key||!V3.scene){V3.key=key;buildStrut3d(V3.last.S,gg);}if(!V3.dist)V3.dist=2700;apply3d();return;}
     const key=JSON.stringify([P.moType,P.moT,P.moN,P.moS,P.moH,P.moM,P.moSkin,P.moClr,P.moBit,P.nl,P.rl,P.tl,P.nw,P.tw,P.camber,P.cset,P.crn,P.crt,P.tipr,P.tailr,P.type,P.r,P.qt,P.qc,P.rn,P.rc,P.rt,P.ctn,P.ctf,P.ctc,P.ctr,P.ctt,P.glassB,P.glassT,P.baseMat,P.nfull,P.nblunt,P.tfull,P.tblunt,P.bias,P.stance,P.setback,P.cw,P.ffw,P.bfw,P.ffx,P.bfx,P.edgeGlass,P.ex_cas,plateT(P),P.casTop,P.casM,P.casS,P.casPin,P.casPos,P.casStud,P.casClr,P.topT]);
     V3.cv.style.display="";V3.bar.style.display="flex";V3.hint.style.display="";
     if(key!==V3.key||!V3.scene){V3.key=key;build3d(m,gg);}
@@ -1166,7 +1323,7 @@ function show3d(M,g){
    If the 3D library or WebGL isn't there, nothing is shown and the flat picture underneath stays. */
 const B3={cv:null,r:null,cam:null,scene:null,spin:null,key:"",yaw:.55,vel:.5,tilt:.06,zoom:1,drag:null,raf:0,t:0,on:false,dead:false,ui:null,L:1600,build:0};
 let GL_S=110,GL_C=0x222222;const B3SPIN=matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?0:.5;      // radians a second: one turn in about 12 s
-function boardOn(){return WS==="export"&&(isHP(P)||P.exView==="Board 3D");}
+function boardOn(){return WS==="export"&&((isHP(P)&&!(FAC&&P.facView!=="Board"))||P.exView==="Board 3D");}
 function b3ensure(host){
   if(B3.cv||B3.dead)return!!B3.cv;const T3=THREE,cv=document.createElement("canvas");
   cv.id="b3d";cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;cursor:grab";
@@ -1388,6 +1545,9 @@ function specSheet(g){
    `Stack at ${Math.round(st.sx)} mm: ${f1(st.total)} mm (glass thickness is a nominal figure)`,``,
    ...(!isHP(P)&&P.ex_cas?(C=>[`CASSETTE`,`The board is laid up on a flat ${f1(plateT(P))} mm aluminium plate, ${Math.round(C.L)} x ${C.W} mm, that bends to the mould.`,
      C.corner?`The four locating pins go through holes in the outside corners of the square nose and tail spacer pieces (TIP_SPACER and PIN_HOLES in the core drawing, and on the glue-up template). The topsheet is the full printed sheet, punched at each pin. Everything outside the board is trimmed off after pressing.`:`The core carries four urethane ears with pin holes (CORE_EAR and PIN_HOLES in the core drawing, POUR_POCKET in the sidewall channel drawing). The topsheet is the full printed sheet, punched at each pin. Trim the ears off with the flash after pressing.`,``])(cassette(P,g)):[]),
+   ...(FAC&&isHP(P)?(N=>[`CASSETTE`,`The board is laid up on the shared ${PL.T} mm aluminium cassette plate, ${PL.L} x ${PL.W} mm. ${N.on?`It is board ${N.letter} on the plate.`:`It is NOT on the plate record yet (it would be board ${N.letter}): add it in Export before cutting, so the holes are kept.`}`,
+     `12 plain ${PL.d} mm holes (cassette-plate.dxf, layer PIN_HOLES_${N.letter}; zero at the plate's bottom-left corner, nose end on the left). Drop-in pins with a ${PL.head} mm head, ${PL.headH} mm high: 4 snug along each side ${PL.out} mm outside the steel edge, 2 at the nose and 2 at the tail ${PL.tipGap} mm clear.`,
+     `Four of the side pins carry a ${PL.post} mm post, ${PL.postH} mm high, that holds the core: POST_HOLES in the core drawing, in the urethane ${PL.out} mm outside the outline. The steel edge is glued to the base before lay-up. The top sheet has no holes.`,``])(plateNow(P,g)):[]),
    `NOTES`,isHP(P)?`All drawings are DXF, full size in millimetres, with the board lying horizontal and the nose on the left. Zero is ${FACM} mm outside the bottom-left corner of the finished board (nose tip at X ${FACM}, lowest point of the outline at Y ${FACM}), so every coordinate is positive. Every drawing shares that zero, so the parts overlay.`:`All drawings are full size in millimetres, with the board lying horizontal and the nose on the left. Zero is ${FACM} mm outside the bottom-left corner of the cassette plate, so every coordinate is positive. The board and cassette drawings all share that zero, so the parts overlay and the pin holes line up. Each mould sheet and skin has zero at its own bottom-left corner.`,
    `The profile CSVs measure x from the nose tip.`,`Insert circles mark centres at 6 mm diameter, not the finished hole size.`,`Base print files (PDF, SVG, PSD) are mirrored across the board, ready to print on the back of a clear base.`,
    `Generated by HØBcad. Check every file in your CAM program before cutting.`);
@@ -1405,7 +1565,8 @@ function packageFiles(){
   if(on("ex_out"))F.push([`${st}-finished-outline.${fm}`,doc([{layer:"OUTLINE",pts:g.outline},cl,...holes])]);
   if(on("ex_base"))F.push([`${st}-base.${fm}`,doc([{layer:"BASE_CUT",pts:pt.base},ref,cl])]);
   const CA=!hp&&P.ex_cas?cassette(P,g):null,earEnts=CA?CA.pins.flatMap(q=>[...(CA.corner?[]:[{layer:"CORE_EAR",pts:q.ear}]),pinEnt(CA,q,"PIN_HOLES")]):[];
-  if(on("ex_core"))F.push([`${st}-core.${fm}`,doc([{layer:"CORE_WOOD",pts:pt.wood},...(P.hard?(b=>[[10,30],[-30,-10]].map(([a,c])=>({layer:"HICKORY_STRINGERS",pts:[[b.x,a],[b.x+b.w,a],[b.x+b.w,c],[b.x,c]]})))(bbox(pt.wood)):[]),...pt.sp.map(s=>({layer:"TIP_SPACER",pts:s.rect})),...earEnts,ref,cl,...holes])]);
+  const PN=FAC&&hp?plateNow(P,g):null,postEnts=PN?PN.holes.filter(q=>q[2]==="p").map(q=>({layer:"POST_HOLES",c:[q[0]+PN.xm,q[1],(PL.post+.3)/2]})):[];   // factory: the four post pins of the shared cassette plate go up into the urethane, so the core is drilled for them
+  if(on("ex_core"))F.push([`${st}-core.${fm}`,doc([{layer:"CORE_WOOD",pts:pt.wood},...(P.hard?(b=>[[10,30],[-30,-10]].map(([a,c])=>({layer:"HICKORY_STRINGERS",pts:[[b.x,a],[b.x+b.w,a],[b.x+b.w,c],[b.x,c]]})))(bbox(pt.wood)):[]),...pt.sp.map(s=>({layer:"TIP_SPACER",pts:s.rect})),...earEnts,...postEnts,ref,cl,...holes])]);
   if(on("ex_sw"))F.push(P.sidewall==="ABS"?[`${st}-sidewall.${fm}`,doc([{layer:"SIDEWALL_INNER",pts:pt.woodFull},{layer:"SIDEWALL_OUTER",pts:g.outline},cl])]
     :[`${st}-sidewall-channel.${fm}`,doc([{layer:"CHANNEL_INNER",pts:pt.woodFull},{layer:"CHANNEL_OUTER",pts:pt.chanOut},...(CA?CA.pins.map(q=>({layer:"POUR_POCKET",pts:q.pocket})):[]),ref,cl])]);
   if(hp){const seen=new Set(),one=all.filter(e=>{const k=e.layer+"|"+JSON.stringify(e.pts?[e.pts.length,e.pts[0],e.pts[e.pts.length>>1]]:e.c||e.line);if(seen.has(k))return false;seen.add(k);return true;});
@@ -1415,6 +1576,7 @@ function packageFiles(){
   if(on("ex_camber")){let c="x_from_nose_mm,height_mm,along_material_from_nose_mm\r\n";const row=X=>`${(X-g.X0).toFixed(1)},${g.z(g.sx(X)).toFixed(2)},${(g.sx(X)-pt.tipN).toFixed(1)}\r\n`;   // the pressed shape: distance along the ground, height, and how far along the flat material that point is
     for(let X=g.X0;X<g.X1-.05;X+=10)c+=row(X);c+=row(g.X1);F.push([`${st}-${P.build===BUILDS[2]?"mould":"camber"}-profile.csv`,c]);}
   if(on("ex_spec"))F.push([`${st}-spec.txt`,specSheet(g)]);
+  if(PN)F.push([`${st}-cassette-plate.dxf`,plateDxf(PN,g)],...strutFiles(st,g));
   if(!hp)F.unshift([`${st}-kit-parts-and-assembly.txt`,kitText(g)]);
   if(!hp&&P.sidewall==="ABS"&&on("ex_core"))F.push([`${st}-abs-glue-up-template.pdf`,absTemplatePdf()]);
   if(P.ex_mould&&!hp)F.push(...mouldFiles(st,fm));
@@ -1703,6 +1865,21 @@ async function save(filename,data){
 ACTIONS.pkg=async()=>{const F=packageFiles();if(!F.length){$("note").textContent="Tick at least one part to include.";return;}
   if(P.ex_top)for(const side of["Top","Base"])if(printable(side)){try{F.push([fileStem()+"-"+side.toLowerCase()+"-print.pdf",await printPdf(side)]);}catch(e){}}
   save(fileStem()+"-cut-package.zip",zip(F));};
+/* Factory: the shared cassette plate and order files */
+function pickFile(accept,cb){const i=document.createElement("input");i.type="file";i.accept=accept;i.addEventListener("change",()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(String(r.result));r.readAsText(f);});i.click();}
+ACTIONS.plAdd=()=>{const g=geometry(P),N=plateNow(P,g);if(N.on)return;if(!N.fits||!N.ok){$("note").textContent=!N.fits?"This board is too big for the plate.":"This plate has no room left for this shape.";return;}
+  N.B.boards.push({key:plateKey(P),name:N.name,letter:N.letter,holes:N.holes,added:new Date().toISOString().slice(0,10)});plateKeep(N.B);buildPalette();draw();$("note").textContent=`Added to the plate as board ${N.letter}. Save the plate record so it can't be lost.`;};
+ACTIONS.plOffB=()=>{const B=plateBook(),i=B.boards.findIndex(b=>b.key===plateKey(P));if(i<0)return;const l=B.boards[i].letter;B.boards.splice(i,1);plateKeep(B);buildPalette();draw();$("note").textContent=`Board ${l} is off the plate record. Holes already drilled stay in the plate.`;};
+ACTIONS.orderF=()=>ACTIONS.order&&ACTIONS.order();
+ACTIONS.mouldF=()=>save(fileStem()+"-mould.zip",zip(strutFiles(fileStem(),geometry(P))));
+ACTIONS.plDxf=()=>{const g=geometry(P);save("HOB-cassette-plate.dxf",plateDxf(plateNow(P,g),g));};
+ACTIONS.plSave=()=>save("HOB-cassette-plate-record.json",JSON.stringify(plateBook(),null,1));
+ACTIONS.plLoad=()=>pickFile(".json,application/json",t=>{let o=null;try{o=JSON.parse(t);}catch(e){}
+  if(!o||!Array.isArray(o.boards)||!o.boards.every(b=>b&&typeof b.key==="string"&&typeof b.letter==="string"&&Array.isArray(b.holes)&&b.holes.every(q=>Array.isArray(q)&&typeof q[0]==="number"&&typeof q[1]==="number"))){$("note").textContent="That isn’t a plate record file.";return;}
+  plateKeep({v:1,boards:o.boards.map(b=>({key:b.key,name:String(b.name||""),letter:b.letter,holes:b.holes.map(q=>[q[0],q[1],q[2]==="p"||q[2]==="t"?q[2]:"e"]),added:String(b.added||"")}))});buildPalette();draw();$("note").textContent=`Loaded the plate record: ${o.boards.length} board${o.boards.length===1?"":"s"}.`;});
+ACTIONS.openfile=()=>pickFile(".json,application/json",t=>{let d=null;try{d=JSON.parse(t);}catch(e){}const src=d&&d.design&&typeof d.design==="object"?d.design:null;
+  if(!src||typeof src.rl!=="number"||typeof src.nw!=="number"){$("note").textContent="That isn’t a HØBcad order file.";return;}
+  const name=String(d.board&&d.board!=="unnamed"?d.board:"").slice(0,60);loadDesign(src,name);ART.Top=null;ART.Base=null;artKeep();buildPalette();draw();$("note").textContent=`Opened ${name||"the board"} from the order file. Artwork is not in that file.`;});
 ACTIONS.cas=()=>save(fileStem()+"-cassette.zip",zip(cassetteFiles(fileStem(),P.fmt==="SVG"?"svg":"dxf")));
 ACTIONS.mould=()=>save(fileStem()+"-mould.zip",zip(mouldFiles(fileStem(),P.fmt==="SVG"?"svg":"dxf")));
 if(!CUSTOMER)ACTIONS.order=async()=>save(fileStem()+"-order-pack.zip",await orderPack());                       // everything a factory needs to quote and build
